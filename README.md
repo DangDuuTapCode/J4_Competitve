@@ -21,6 +21,7 @@ J4_Competitve brings together concepts, algorithms, data structures, and Python 
 - [7. Cách sử dụng | How to Use](#7-cách-sử-dụng--how-to-use)
 - [8. Ngôn ngữ và nền tảng | Language and Platforms](#8-ngôn-ngữ-và-nền-tảng--language-and-platforms)
 - [9. Đóng góp và cập nhật | Contributions and Updates](#9-đóng-góp-và-cập-nhật--contributions-and-updates)
+- [10. Python OOP](#10-python-oop)
 
 ---
 
@@ -72,6 +73,7 @@ The encyclopedia is divided into two parts: the Vietnamese edition first, follow
 | Đồ thị và cây | Graphs and trees |
 | Hình học tính toán | Computational geometry |
 | Kỹ thuật nâng cao và truy vấn offline | Advanced techniques and offline queries |
+| Python OOP: class, object, inheritance, polymorphism, abstraction, composition và thiết kế | Python OOP: classes, objects, inheritance, polymorphism, abstraction, composition, and design |
 | Bài luyện tập và checklist trước khi nộp bài | Practice problems and submission checklist |
 
 ### Tài liệu bao gồm | The encyclopedia includes
@@ -159,7 +161,8 @@ J4_Competitve/
 ├── DFS.py
 ├── Segment_tree.py
 └── docs/
-    └── competitive-programming-encyclopedia.md
+    ├── competitive-programming-encyclopedia.md
+    └── python-oop.md
 ```
 
 | Tệp | Mô tả tiếng Việt | English description |
@@ -168,6 +171,7 @@ J4_Competitve/
 | `DFS.py` | Ví dụ duyệt cây bằng DFS lặp, đồng thời tính độ sâu lớn nhất, số lá và bậc lớn nhất. | An iterative tree DFS example that calculates maximum depth, leaf count, and maximum degree. |
 | `Segment_tree.py` | Ví dụ Segment Tree hỗ trợ cộng trên đoạn và truy vấn tổng đoạn bằng Lazy Propagation. | A Segment Tree example supporting range addition and range-sum queries with lazy propagation. |
 | `docs/competitive-programming-encyclopedia.md` | Tài liệu thuật toán song ngữ Việt–Anh. | Vietnamese–English algorithm reference. |
+| `docs/python-oop.md` | Giáo trình Python OOP từ cơ bản đến nâng cao, có code mẫu và bài tập từ University of Helsinki. | Python OOP guide from fundamentals to advanced topics, with code examples and University of Helsinki exercises. |
 
 ---
 
@@ -255,3 +259,16 @@ A bilingual reference covering foundations, algorithms, data structures, Python 
 <p align="center">
   <sub>J4_Competitve · Learning by understanding, implementing, and practicing.</sub>
 </p>
+
+
+---
+
+## 10. Python OOP
+
+Repository có thêm một chương riêng về lập trình hướng đối tượng bằng Python:
+
+**[Python OOP — Lập trình hướng đối tượng](docs/python-oop.md)**
+
+Nội dung gồm class/object, attributes và methods, encapsulation, inheritance, polymorphism, abstraction, composition, magic methods, dataclasses, MRO, Protocol, Generic, descriptor, metaclass và nguyên tắc SOLID. Mỗi nhóm khái niệm có ví dụ Python; phần luyện tập dẫn đến bài tập gốc của University of Helsinki MOOC.
+
+The repository also includes a dedicated Python OOP guide, with runnable examples and links to original exercises from the University of Helsinki MOOC.
