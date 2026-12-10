@@ -2,7 +2,7 @@
 
 > Tài liệu bổ sung cho J4_Competitve. Mục tiêu: hiểu mô hình đối tượng, viết class có trách nhiệm rõ ràng, tái sử dụng code và biết khi nào OOP hữu ích trong bài toán thực tế.
 >
-> **Phiên bản:** Python 3.10+ (các ví dụ cơ bản chạy từ Python 3.8; phần `Protocol` cần Python 3.8+).
+> **Phiên bản:** Python 3.10+.
 
 ## Mục lục
 
@@ -550,26 +550,32 @@ Các bài dưới đây được liệt kê theo **tên bài và trang nguồn**
 
 ### University of Helsinki — Python Programming MOOC 2026
 
-Nguồn do Agile Education Research group, University of Helsinki xây dựng. Part 8–10 có chuỗi bài tập thực hành class/object, method, object references, encapsulation, class hierarchy và access modifiers.
+Nguồn do Agile Education Research group thuộc University of Helsinki xây dựng. Các Part 8–10 có bài tập OOP theo tiến trình từ class/object đến object references, encapsulation và class hierarchies. Danh sách dưới đây ghi tên bài theo trang học liệu gốc.
 
-| Chủ đề | Bài tập gốc | Kỹ năng |
+| Phần | Bài tập gốc | Kỹ năng |
 |---|---|---|
-| Class/object, method | Book; Three classes; Pet | khai báo class, tạo object |
-| Method và state | Decreasing counter; First and last name; Statistics on numbers | method, cập nhật trạng thái |
-| Object references | The fastest car; Passing submissions | list chứa object, truyền object vào hàm |
-| Object composition | Baby Centre; Pets; A box of presents | object làm attribute/tham số |
-| Encapsulation | Car; Recording; Weather station | ẩn chi tiết, property và validation |
-| Class attribute | Postcodes; List helper | dữ liệu dùng chung |
-| Composition nâng cao | Item, Suitcase and Cargo hold | mô hình quan hệ object |
-| Inheritance | Laptop computer; Game Museum; Areas; Word game | class hierarchy, override |
-| Access control / design | Supergroup; Secret magic potion; Money; Simple date | interface, kiểm soát trạng thái |
+| Part 8 — Objects and methods | The smallest average result; Row sums | làm quen object và method |
+| Part 8 — Classes and objects | List of years; Shopping list | tạo và sử dụng object |
+| Part 8 — Defining classes | Book; Three classes; Define class: Pet; The older book; Books of a genre | khai báo class, attributes |
+| Part 8 — Defining methods | Decreasing counter; First and last name; Statistics on numbers | thiết kế method và trạng thái |
+| Part 8 — More examples of classes | Stopwatch; Clock; LunchCard; Series | mô hình hóa object |
+| Part 9 — Objects and references | The fastest car; Passing submissions; Baby Centre; LunchCard and PaymentTerminal; Comparing properties | tham chiếu object, truyền object |
+| Part 9 — Objects as attributes | Pets; A box of presents; The shortest person in the room | composition và object lồng nhau |
+| Part 9 — Encapsulation | Car; Recording; Weather station | đóng gói, getter/setter, bảo vệ invariant |
+| Part 9 — Scope of methods | Service charge | phạm vi và loại method |
+| Part 9 — Class attributes | Postcodes; List helper | class attribute |
+| Part 9 — More examples with classes | Item, Suitcase and Cargo hold | composition và quản lý collection |
+| Part 10 — Class hierarchies | Laptop computer; Game Museum; Areas; Word game | inheritance và overriding |
+| Part 10 — Access modifiers | Supergroup; Secret magic potion | kiểm soát truy cập |
+| Part 10 — OOP techniques | Money; Simple date; An iterable shopping list | thiết kế class và protocol |
+| Part 10 — Larger application | Phone book expansion, version 1; Phone book expansion, version 2; CourseRecords | mở rộng ứng dụng hướng đối tượng |
 
-- [Part 8 — Classes and objects](https://programming-26.mooc.fi/part-8/)
-- [Part 9 — Objects, references, encapsulation, class attributes](https://programming-26.mooc.fi/part-9/)
-- [Part 10 — Class hierarchies and access modifiers](https://programming-26.mooc.fi/part-10/)
+- [Part 8 — Objects and classes](https://programming-26.mooc.fi/part-8/)
+- [Part 9 — References, encapsulation and class attributes](https://programming-26.mooc.fi/part-9/)
+- [Part 10 — Class hierarchies and OOP techniques](https://programming-26.mooc.fi/part-10/)
 - [Danh sách bài tập toàn khóa](https://programming-26.mooc.fi/all-exercises/)
 
-**Lộ trình làm bài đề xuất:** hoàn thành Part 8 trước, sau đó Part 9, rồi chọn các bài Part 10 liên quan đến kế thừa. Tự code từ starter template, chạy test ví dụ, bổ sung test biên và chỉ xem lời giải sau khi đã thử nghiêm túc.
+**Lộ trình làm bài đề xuất:** hoàn thành Part 8 trước, sau đó Part 9, rồi Part 10. Tự code từ starter template, chạy test ví dụ, bổ sung test biên và chỉ xem lời giải sau khi đã thử nghiêm túc. Trang bài tập gốc có thể yêu cầu đăng nhập để nộp bài hoặc xem điểm.
 
 ### Tài liệu tham khảo Python chính thức
 
