@@ -3254,6 +3254,8 @@ from bisect import bisect_left
 class PersistentKth:
     def __init__(self, values):
         self.values = sorted(set(values))
+        if not self.values:
+            raise ValueError("values must be non-empty")
         self.left, self.right, self.count = [0], [0], [0]
         self.roots = [0]
         for value in values:
