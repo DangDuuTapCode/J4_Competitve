@@ -801,6 +801,23 @@ Nếu hai đoạn chạm nhau cần gộp hay không phụ thuộc định nghĩ
 
 Luôn ghép hai trọng số nhỏ nhất bằng min-heap. `O(n log n)`.
 
+
+~~~python
+import heapq
+
+def huffman_cost(weights):
+    heap = list(weights)
+    heapq.heapify(heap)
+    total = 0
+    while len(heap) > 1:
+        a = heapq.heappop(heap)
+        b = heapq.heappop(heap)
+        merged = a + b
+        total += merged
+        heapq.heappush(heap, merged)
+    return total
+~~~
+
 ## 6.4. Greedy cần chứng minh
 
 Một lựa chọn trông có vẻ tốt chưa đủ. Hãy tìm:
@@ -883,6 +900,21 @@ Dừng sau số vòng cố định hoặc khi `hi - lo <= eps`. Cẩn thận sai
 ---
 
 # 8. Dynamic Programming — quy hoạch động
+
+
+~~~python
+def sqrt_binary_search(target, iterations=100):
+    if target < 0:
+        raise ValueError("target must be non-negative")
+    lo, hi = 0.0, max(1.0, target)
+    for _ in range(iterations):
+        mid = (lo + hi) / 2
+        if mid * mid >= target:
+            hi = mid
+        else:
+            lo = mid
+    return hi
+~~~
 
 ## 8.1. Thiết kế trạng thái
 
@@ -2171,6 +2203,61 @@ Tiền xử lý `up[k][v]`, ancestor cách `2^k`. Truy vấn LCA `O(log n)`, ti�
 
 Gán `tin[v]`, `tout[v]`; subtree của v tương ứng đoạn liên tục trong thứ tự DFS. Dùng Fenwick/segment tree để truy vấn subtree.
 
+
+~~~python
+class TreeLCA:
+    def __init__(self, graph, root=0):
+        n = len(graph)
+        self.depth = [0] * n
+        self.tin = [0] * n
+        self.tout = [0] * n
+        self.order = []
+        parent = [-1] * n
+        parent[root] = root
+        timer = 0
+        stack = [(root, 0)]
+        self.tin[root] = timer
+        self.order.append(root)
+        timer += 1
+
+        while stack:
+            v, i = stack[-1]
+            if i < len(graph[v]):
+                to = graph[v][i]
+                stack[-1] = (v, i + 1)
+                if to == parent[v]:
+                    continue
+                parent[to] = v
+                self.depth[to] = self.depth[v] + 1
+                self.tin[to] = timer
+                self.order.append(to)
+                timer += 1
+                stack.append((to, 0))
+            else:
+                self.tout[v] = timer
+                stack.pop()
+
+        self.log = max(1, n.bit_length())
+        self.up = [parent]
+        for _ in range(1, self.log):
+            prev = self.up[-1]
+            self.up.append([prev[prev[v]] for v in range(n)])
+
+    def lca(self, a, b):
+        if self.depth[a] < self.depth[b]:
+            a, b = b, a
+        diff = self.depth[a] - self.depth[b]
+        for k in range(self.log):
+            if diff >> k & 1:
+                a = self.up[k][a]
+        if a == b:
+            return a
+        for k in range(self.log - 1, -1, -1):
+            if self.up[k][a] != self.up[k][b]:
+                a, b = self.up[k][a], self.up[k][b]
+        return self.up[0][a]
+~~~
+
 ## 12.4. Rerooting DP
 
 Tính đáp án cho mọi gốc bằng hai lượt:
@@ -2421,6 +2508,16 @@ def segments_intersect(a, b, c, d):
 ## 13.4. Polygon area
 
 Shoelace formula, O(n).
+
+
+~~~python
+def polygon_area2(points):
+    total = 0
+    for i, (x1, y1) in enumerate(points):
+        x2, y2 = points[(i + 1) % len(points)]
+        total += x1 * y2 - y1 * x2
+    return total  # signed double area
+~~~
 
 ## 13.5. Convex hull
 
@@ -3914,6 +4011,23 @@ Whether touching intervals should be merged depends on the statement's interval 
 
 Repeatedly merge the two smallest weights using a min-heap. Complexity: `O(n log n)`.
 
+
+~~~python
+import heapq
+
+def huffman_cost(weights):
+    heap = list(weights)
+    heapq.heapify(heap)
+    total = 0
+    while len(heap) > 1:
+        a = heapq.heappop(heap)
+        b = heapq.heappop(heap)
+        merged = a + b
+        total += merged
+        heapq.heappush(heap, merged)
+    return total
+~~~
+
 ## 6.4. Proving a greedy algorithm
 
 A locally attractive choice is not automatically correct. Look for:
@@ -3996,6 +4110,21 @@ Stop after a fixed number of iterations or when `hi - lo <= eps`. Handle numeric
 ---
 
 # 8. Dynamic Programming
+
+
+~~~python
+def sqrt_binary_search(target, iterations=100):
+    if target < 0:
+        raise ValueError("target must be non-negative")
+    lo, hi = 0.0, max(1.0, target)
+    for _ in range(iterations):
+        mid = (lo + hi) / 2
+        if mid * mid >= target:
+            hi = mid
+        else:
+            lo = mid
+    return hi
+~~~
 
 ## 8.1. Define states precisely
 
@@ -5334,6 +5463,61 @@ class TreeLCA:
 
 Assign `tin[v]` and `tout[v]`. The subtree of v becomes a contiguous interval in DFS order, allowing Fenwick or segment-tree queries.
 
+
+~~~python
+class TreeLCA:
+    def __init__(self, graph, root=0):
+        n = len(graph)
+        self.depth = [0] * n
+        self.tin = [0] * n
+        self.tout = [0] * n
+        self.order = []
+        parent = [-1] * n
+        parent[root] = root
+        timer = 0
+        stack = [(root, 0)]
+        self.tin[root] = timer
+        self.order.append(root)
+        timer += 1
+
+        while stack:
+            v, i = stack[-1]
+            if i < len(graph[v]):
+                to = graph[v][i]
+                stack[-1] = (v, i + 1)
+                if to == parent[v]:
+                    continue
+                parent[to] = v
+                self.depth[to] = self.depth[v] + 1
+                self.tin[to] = timer
+                self.order.append(to)
+                timer += 1
+                stack.append((to, 0))
+            else:
+                self.tout[v] = timer
+                stack.pop()
+
+        self.log = max(1, n.bit_length())
+        self.up = [parent]
+        for _ in range(1, self.log):
+            prev = self.up[-1]
+            self.up.append([prev[prev[v]] for v in range(n)])
+
+    def lca(self, a, b):
+        if self.depth[a] < self.depth[b]:
+            a, b = b, a
+        diff = self.depth[a] - self.depth[b]
+        for k in range(self.log):
+            if diff >> k & 1:
+                a = self.up[k][a]
+        if a == b:
+            return a
+        for k in range(self.log - 1, -1, -1):
+            if self.up[k][a] != self.up[k][b]:
+                a, b = self.up[k][a], self.up[k][b]
+        return self.up[0][a]
+~~~
+
 ## 12.4. Rerooting DP
 
 Use two passes:
@@ -5584,6 +5768,16 @@ def segments_intersect(a, b, c, d):
 ## 13.4. Polygon area
 
 Use the shoelace formula in O(n).
+
+
+~~~python
+def polygon_area2(points):
+    total = 0
+    for i, (x1, y1) in enumerate(points):
+        x2, y2 = points[(i + 1) % len(points)]
+        total += x1 * y2 - y1 * x2
+    return total  # signed double area
+~~~
 
 ## 13.5. Convex hull
 
