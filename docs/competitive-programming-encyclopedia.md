@@ -468,6 +468,639 @@ class Trie:
 | Palindromic Tree (Eertree) | quản lý palindrome distinct | O(n) |
 | Lyndon factorization | cấu trúc từ và thuật toán chuỗi | tùy thuật toán |
 
+
+## 3.7. Mô hình chuỗi và xử lý cơ bản
+
+**Dùng để giải quyết:** chuẩn hóa và phân tích văn bản, đếm ký tự, kiểm tra anagram/palindrome, subsequence, nén các đoạn ký tự liên tiếp và tìm cửa sổ thỏa điều kiện.
+
+- **String (chuỗi):** dãy ký tự có thứ tự; Python str immutable và chỉ số theo Unicode code point.
+- **Substring (xâu con):** đoạn liên tiếp.
+- **Subsequence (dãy con):** giữ thứ tự, không bắt buộc liên tiếp.
+- **Prefix (tiền tố), suffix (hậu tố):** đoạn bắt đầu/kết thúc tại biên chuỗi.
+- **Border (viền):** vừa là prefix vừa là suffix; proper border ngắn hơn toàn chuỗi.
+- **Period (chu kỳ):** p sao cho s[i] = s[i-p] với mọi i >= p.
+- **Lexicographical order (thứ tự từ điển):** so sánh tại ký tự khác nhau đầu tiên.
+
+~~~python
+from collections import Counter
+
+def are_anagrams(a, b):
+    return Counter(a) == Counter(b)
+
+def is_palindrome(s):
+    return s == s[::-1]
+
+def is_subsequence(pattern, text):
+    j = 0
+    for ch in text:
+        if j < len(pattern) and pattern[j] == ch:
+            j += 1
+    return j == len(pattern)
+
+def run_length_encode(s):
+    out = []
+    for ch in s:
+        if out and out[-1][0] == ch:
+            out[-1] = (ch, out[-1][1] + 1)
+        else:
+            out.append((ch, 1))
+    return out
+
+def minimum_window(s, required):
+    if not required:
+        return ""
+    need = Counter(required)
+    missing, left, best = sum(need.values()), 0, None
+    for right, ch in enumerate(s):
+        if need[ch] > 0:
+            missing -= 1
+        need[ch] -= 1
+        while missing == 0:
+            if best is None or right + 1 - left < best[1] - best[0]:
+                best = (left, right + 1)
+            need[s[left]] += 1
+            if need[s[left]] > 0:
+                missing += 1
+            left += 1
+    return "" if best is None else s[best[0]:best[1]]
+~~~
+
+**Độ phức tạp:** anagram, palindrome, RLE và subsequence đều O(n) kỳ vọng/thời gian; minimum window O(n) kỳ vọng.
+
+## 3.8. Prefix function, border, period và KMP
+
+**Dùng để giải quyết:** tìm mọi vị trí xuất hiện của một pattern; tìm border dài nhất/tất cả border; tìm chu kỳ nhỏ nhất. KMP tận dụng prefix đã khớp để không so sánh lại từ đầu sau mismatch.
+
+~~~python
+def prefix_function(s):
+    pi = [0] * len(s)
+    for i in range(1, len(s)):
+        j = pi[i - 1]
+        while j and s[i] != s[j]:
+            j = pi[j - 1]
+        if s[i] == s[j]:
+            j += 1
+        pi[i] = j
+    return pi
+
+def kmp_search(text, pattern):
+    if not pattern:
+        return list(range(len(text) + 1))
+    pi, result, j = prefix_function(pattern), [], 0
+    for i, ch in enumerate(text):
+        while j and ch != pattern[j]:
+            j = pi[j - 1]
+        if ch == pattern[j]:
+            j += 1
+        if j == len(pattern):
+            result.append(i - len(pattern) + 1)
+            j = pi[j - 1]
+    return result
+
+def all_borders(s):
+    if not s:
+        return []
+    pi, result = prefix_function(s), []
+    k = pi[-1]
+    while k:
+        result.append(k)
+        k = pi[k - 1]
+    return result[::-1]
+
+def smallest_period(s):
+    if not s:
+        return 0
+    p = len(s) - prefix_function(s)[-1]
+    return p if len(s) % p == 0 else len(s)
+~~~
+
+**Độ phức tạp:** prefix function O(n), KMP O(n+m), liệt kê border O(n + số border).
+
+## 3.9. Z-function
+
+**Dùng để giải quyết:** tìm độ dài prefix khớp tại từng vị trí; pattern matching; đếm số lần từng prefix xuất hiện. Z[i] là độ dài prefix của chuỗi khớp với suffix bắt đầu tại i.
+
+~~~python
+def z_function(s):
+    n = len(s)
+    z = [0] * n
+    left = right = 0
+    for i in range(1, n):
+        if i <= right:
+            z[i] = min(right - i + 1, z[i - left])
+        while i + z[i] < n and s[z[i]] == s[i + z[i]]:
+            z[i] += 1
+        if i + z[i] - 1 > right:
+            left, right = i, i + z[i] - 1
+    return z
+
+def z_search(text, pattern):
+    if not pattern:
+        return list(range(len(text) + 1))
+    sep = object()
+    a = list(pattern) + [sep] + list(text)
+    z = z_function(a)
+    m = len(pattern)
+    return [i - m - 1 for i in range(m + 1, len(a)) if z[i] >= m]
+
+def prefix_occurrence_counts(s):
+    z, n = z_function(s), len(s)
+    count = [0] * (n + 1)
+    for x in z:
+        count[x] += 1
+    for length in range(n - 1, 0, -1):
+        count[length] += count[length + 1]
+    for length in range(1, n + 1):
+        count[length] += 1
+    return count
+~~~
+
+**Độ phức tạp:** Z-array O(n), tìm pattern O(n+m).
+
+## 3.10. Rolling hash, Rabin–Karp và palindrome queries
+
+**Dùng để giải quyết:** so sánh substring nhanh, tìm pattern bằng hash, kiểm tra palindrome trên nhiều truy vấn đoạn và phát hiện substring trùng. Hash có xác suất collision; double hash giảm rủi ro nhưng không bảo đảm tuyệt đối.
+
+~~~python
+class DoubleRollingHash:
+    MODS = (1_000_000_007, 1_000_000_009)
+    BASE = 911_382_323
+
+    def __init__(self, s):
+        self.n = len(s)
+        self.powers, self.prefix = [], []
+        for mod in self.MODS:
+            power, pref = [1] * (self.n + 1), [0] * (self.n + 1)
+            for i, ch in enumerate(s):
+                power[i + 1] = power[i] * self.BASE % mod
+                pref[i + 1] = (pref[i] * self.BASE + ord(ch) + 1) % mod
+            self.powers.append(power)
+            self.prefix.append(pref)
+
+    def get(self, l, r):
+        return tuple((p[r] - p[l] * pw[r-l]) % mod
+                     for mod, p, pw in zip(self.MODS, self.prefix, self.powers))
+
+def rabin_karp(text, pattern):
+    n, m = len(text), len(pattern)
+    if m == 0:
+        return list(range(n + 1))
+    if m > n:
+        return []
+    ht, hp = DoubleRollingHash(text), DoubleRollingHash(pattern)
+    target = hp.get(0, m)
+    return [i for i in range(n - m + 1) if ht.get(i, i + m) == target]
+
+def palindrome_queries(s, queries):
+    fwd, rev, n = DoubleRollingHash(s), DoubleRollingHash(s[::-1]), len(s)
+    return [fwd.get(l, r) == rev.get(n-r, n-l) for l, r in queries]
+~~~
+
+**Độ phức tạp:** tiền xử lý O(n), mỗi hash query O(1), Rabin–Karp O(n+m) kỳ vọng. Nếu cần chắc chắn đúng, xác minh trực tiếp các đoạn có hash bằng nhau.
+
+## 3.11. Trie và Word Break
+
+**Dùng để giải quyết:** từ điển tiền tố, autocomplete, tìm từ, kiểm tra prefix và phân đoạn chuỗi thành các từ hợp lệ. Trie chia sẻ các prefix chung của nhiều từ.
+
+~~~python
+class Trie:
+    def __init__(self):
+        self.next = [{}]
+        self.terminal = [False]
+
+    def insert(self, word):
+        v = 0
+        for ch in word:
+            if ch not in self.next[v]:
+                self.next[v][ch] = len(self.next)
+                self.next.append({})
+                self.terminal.append(False)
+            v = self.next[v][ch]
+        self.terminal[v] = True
+
+    def search(self, word):
+        v = 0
+        for ch in word:
+            if ch not in self.next[v]:
+                return False
+            v = self.next[v][ch]
+        return self.terminal[v]
+
+    def starts_with(self, prefix):
+        v = 0
+        for ch in prefix:
+            if ch not in self.next[v]:
+                return False
+            v = self.next[v][ch]
+        return True
+
+def word_break(text, words):
+    trie = Trie()
+    for word in words:
+        trie.insert(word)
+    dp = [False] * (len(text) + 1)
+    dp[0] = True
+    for i in range(len(text)):
+        if not dp[i]:
+            continue
+        v = 0
+        for j in range(i, len(text)):
+            if text[j] not in trie.next[v]:
+                break
+            v = trie.next[v][text[j]]
+            if trie.terminal[v]:
+                dp[j + 1] = True
+    return dp[-1]
+~~~
+
+**Độ phức tạp:** dựng Trie O(tổng độ dài từ); lookup O(độ dài từ); Word Break O(nL), L là độ dài từ tối đa.
+
+## 3.12. Manacher – palindrome substring
+
+**Dùng để giải quyết:** tìm palindrome substring dài nhất, lấy bán kính palindrome lẻ/chẵn tại mọi tâm và đếm tổng số palindrome substring theo vị trí. Dùng khi cần xử lý toàn bộ tâm trong O(n), thay vì mở rộng từng tâm với O(n²).
+
+~~~python
+def manacher(s):
+    n = len(s)
+    odd = [0] * n
+    l, r = 0, -1
+    for i in range(n):
+        k = 1 if i > r else min(odd[l + r - i], r - i + 1)
+        while i-k >= 0 and i+k < n and s[i-k] == s[i+k]:
+            k += 1
+        odd[i] = k
+        if i+k-1 > r:
+            l, r = i-k+1, i+k-1
+    even = [0] * n
+    l, r = 0, -1
+    for i in range(n):
+        k = 0 if i > r else min(even[l + r - i + 1], r-i+1)
+        while i-k-1 >= 0 and i+k < n and s[i-k-1] == s[i+k]:
+            k += 1
+        even[i] = k
+        if i+k-1 > r:
+            l, r = i-k, i+k-1
+    return odd, even
+
+def longest_palindromic_substring(s):
+    if not s:
+        return ""
+    odd, even = manacher(s)
+    best_l, best_len = 0, 1
+    for i, k in enumerate(odd):
+        if 2*k-1 > best_len:
+            best_l, best_len = i-k+1, 2*k-1
+    for i, k in enumerate(even):
+        if 2*k > best_len:
+            best_l, best_len = i-k, 2*k
+    return s[best_l:best_l+best_len]
+~~~
+
+**Độ phức tạp:** O(n) thời gian và O(n) bộ nhớ; số palindrome substring theo vị trí bằng sum(odd) + sum(even).
+
+## 3.13. Suffix Array và LCP (Kasai)
+
+**Dùng để giải quyết:** sắp xếp suffix theo thứ tự từ điển; tìm substring lặp dài nhất; đếm substring phân biệt; làm nền cho truy vấn LCP và thứ tự substring. Suffix Array + LCP là lựa chọn phù hợp khi bài toán phụ thuộc thứ tự suffix.
+
+~~~python
+def suffix_array(s):
+    n = len(s)
+    if not n:
+        return []
+    sa, rank, k = list(range(n)), [ord(ch) for ch in s], 1
+    while k < n:
+        sa.sort(key=lambda i: (rank[i], rank[i+k] if i+k < n else -1))
+        nr = [0] * n
+        for j in range(1, n):
+            a, b = sa[j-1], sa[j]
+            x = (rank[a], rank[a+k] if a+k < n else -1)
+            y = (rank[b], rank[b+k] if b+k < n else -1)
+            nr[b] = nr[a] + (x != y)
+        rank = nr
+        if rank[sa[-1]] == n-1:
+            break
+        k *= 2
+    return sa
+
+def kasai_lcp(s, sa):
+    n = len(s)
+    rank = [0] * n
+    for i, p in enumerate(sa):
+        rank[p] = i
+    lcp, k = [0] * n, 0
+    for i in range(n):
+        r = rank[i]
+        if r == 0:
+            continue
+        j = sa[r-1]
+        while i+k < n and j+k < n and s[i+k] == s[j+k]:
+            k += 1
+        lcp[r] = k
+        if k:
+            k -= 1
+    return lcp
+
+def count_distinct_substrings(s):
+    sa = suffix_array(s)
+    lcp = kasai_lcp(s, sa)
+    return len(s) * (len(s)+1) // 2 - sum(lcp)
+
+def longest_repeated_substring(s):
+    sa = suffix_array(s)
+    lcp = kasai_lcp(s, sa)
+    if not lcp or max(lcp) == 0:
+        return ""
+    i = max(range(len(lcp)), key=lcp.__getitem__)
+    return s[sa[i]:sa[i]+lcp[i]]
+~~~
+
+**Độ phức tạp:** code dựng suffix array bằng sort O(n log² n); Kasai O(n); các hàm trên O(n log² n). Có thể dùng counting-sort doubling/SA-IS để đạt O(n log n) hoặc O(n).
+
+## 3.14. Suffix Automaton (SAM)
+
+**Dùng để giải quyết:** kiểm tra substring, đếm substring phân biệt và tìm longest common substring giữa hai chuỗi. SAM biểu diễn tập substring bằng O(n) states.
+
+~~~python
+class SuffixAutomaton:
+    def __init__(self, s=""):
+        self.next, self.link, self.length = [{}], [-1], [0]
+        self.last = 0
+        for ch in s:
+            self.extend(ch)
+
+    def extend(self, ch):
+        cur = len(self.next)
+        self.next.append({})
+        self.length.append(self.length[self.last] + 1)
+        self.link.append(0)
+        p = self.last
+        while p != -1 and ch not in self.next[p]:
+            self.next[p][ch] = cur
+            p = self.link[p]
+        if p == -1:
+            self.link[cur] = 0
+        else:
+            q = self.next[p][ch]
+            if self.length[p] + 1 == self.length[q]:
+                self.link[cur] = q
+            else:
+                clone = len(self.next)
+                self.next.append(self.next[q].copy())
+                self.length.append(self.length[p] + 1)
+                self.link.append(self.link[q])
+                while p != -1 and self.next[p].get(ch) == q:
+                    self.next[p][ch] = clone
+                    p = self.link[p]
+                self.link[q] = self.link[cur] = clone
+        self.last = cur
+
+    def contains(self, pattern):
+        v = 0
+        for ch in pattern:
+            if ch not in self.next[v]:
+                return False
+            v = self.next[v][ch]
+        return True
+
+    def count_distinct_substrings(self):
+        return sum(self.length[v] - self.length[self.link[v]]
+                   for v in range(1, len(self.next)))
+
+def longest_common_substring(a, b):
+    sam = SuffixAutomaton(a)
+    v = length = best = end = 0
+    for i, ch in enumerate(b):
+        while v and ch not in sam.next[v]:
+            v = sam.link[v]
+            length = sam.length[v]
+        if ch in sam.next[v]:
+            v = sam.next[v][ch]
+            length += 1
+        else:
+            v, length = 0, 0
+        if length > best:
+            best, end = length, i
+    return b[end-best+1:end+1]
+~~~
+
+**Độ phức tạp:** O(n) states; dựng và truy vấn O(n)/O(m) kỳ vọng với dictionary transitions; distinct substrings O(n); longest common substring O(n+m) kỳ vọng.
+
+## 3.15. Aho–Corasick – multiple pattern matching
+
+**Dùng để giải quyết:** tìm đồng thời nhiều từ khóa trong một văn bản, đếm số lần xuất hiện của từng pattern và bài toán dictionary matching. Thuật toán kết hợp Trie với failure links tương tự KMP.
+
+~~~python
+from collections import deque
+
+class AhoCorasick:
+    def __init__(self, patterns):
+        self.next, self.fail, self.out = [{}], [0], [[]]
+        for pid, word in enumerate(patterns):
+            v = 0
+            for ch in word:
+                if ch not in self.next[v]:
+                    self.next[v][ch] = len(self.next)
+                    self.next.append({})
+                    self.fail.append(0)
+                    self.out.append([])
+                v = self.next[v][ch]
+            self.out[v].append(pid)
+        q = deque(self.next[0].values())
+        while q:
+            v = q.popleft()
+            for ch, u in self.next[v].items():
+                f = self.fail[v]
+                while f and ch not in self.next[f]:
+                    f = self.fail[f]
+                self.fail[u] = self.next[f].get(ch, 0)
+                self.out[u].extend(self.out[self.fail[u]])
+                q.append(u)
+
+    def search(self, text):
+        v, matches = 0, []
+        for i, ch in enumerate(text):
+            while v and ch not in self.next[v]:
+                v = self.fail[v]
+            v = self.next[v].get(ch, 0)
+            for pid in self.out[v]:
+                matches.append((i, pid))
+        return matches
+~~~
+
+**Độ phức tạp:** dựng O(tổng độ dài pattern) kỳ vọng; quét O(text length + số match) kỳ vọng. Kết quả là (end_index, pattern_id).
+
+## 3.16. Palindromic Tree (Eertree)
+
+**Dùng để giải quyết:** đếm palindrome substring phân biệt và duy trì các palindrome mới khi nối thêm ký tự. Khác Manacher (lưu bán kính tại các tâm), Eertree tạo một node cho mỗi palindrome khác nhau.
+
+~~~python
+class Eertree:
+    def __init__(self):
+        self.s = []
+        self.next = [{}, {}]
+        self.length = [-1, 0]
+        self.link = [0, 0]
+        self.last = 1
+
+    def add(self, ch):
+        pos = len(self.s)
+        self.s.append(ch)
+        cur = self.last
+        while pos-1-self.length[cur] < 0 or self.s[pos-1-self.length[cur]] != ch:
+            cur = self.link[cur]
+        if ch in self.next[cur]:
+            self.last = self.next[cur][ch]
+            return self.last, False
+        node = len(self.next)
+        self.next.append({})
+        self.length.append(self.length[cur] + 2)
+        self.link.append(1)
+        self.next[cur][ch] = node
+        if self.length[node] > 1:
+            p = self.link[cur]
+            while pos-1-self.length[p] < 0 or self.s[pos-1-self.length[p]] != ch:
+                p = self.link[p]
+            self.link[node] = self.next[p][ch]
+        self.last = node
+        return node, True
+
+def distinct_palindrome_count(s):
+    tree = Eertree()
+    for ch in s:
+        tree.add(ch)
+    return len(tree.next) - 2
+~~~
+
+**Độ phức tạp:** O(n) kỳ vọng với dictionary transitions; số palindrome substring phân biệt không vượt quá n.
+
+## 3.17. Minimal Rotation và Lyndon factorization
+
+**Dùng để giải quyết:** tìm phép xoay vòng nhỏ nhất theo thứ tự từ điển, chuẩn hóa chuỗi vòng và phân rã chuỗi thành Lyndon words. Gặp trong bài toán chuỗi tuần hoàn và cấu trúc từ.
+
+~~~python
+def minimal_rotation(s):
+    n = len(s)
+    if not n:
+        return ""
+    t, i, j, k = s + s, 0, 1, 0
+    while i < n and j < n and k < n:
+        a, b = t[i+k], t[j+k]
+        if a == b:
+            k += 1
+        else:
+            if a > b:
+                i = i+k+1
+                if i <= j:
+                    i = j+1
+            else:
+                j = j+k+1
+                if j <= i:
+                    j = i+1
+            k = 0
+    start = min(i, j)
+    return t[start:start+n]
+
+def lyndon_factorization(s):
+    n, i, factors = len(s), 0, []
+    while i < n:
+        j, k = i+1, i
+        while j < n and s[k] <= s[j]:
+            k = i if s[k] < s[j] else k+1
+            j += 1
+        length = j-k
+        while i <= k:
+            factors.append(s[i:i+length])
+            i += length
+    return factors
+~~~
+
+**Độ phức tạp:** cả hai O(n); các Lyndon factors ghép lại đúng chuỗi ban đầu.
+
+## 3.18. Dynamic Programming trên chuỗi
+
+**Dùng để giải quyết:** tìm longest common subsequence (LCS), số phép chèn/xóa/thay thế tối thiểu (Edit Distance) và đếm số cách chọn subsequence bằng chỉ số. Subsequence không yêu cầu liên tiếp, khác substring.
+
+~~~python
+def lcs_length(a, b):
+    if len(b) > len(a):
+        a, b = b, a
+    dp = [0] * (len(b)+1)
+    for x in a:
+        prev = 0
+        for j, y in enumerate(b, 1):
+            old = dp[j]
+            dp[j] = prev+1 if x == y else max(dp[j], dp[j-1])
+            prev = old
+    return dp[-1]
+
+def edit_distance(a, b):
+    if len(b) > len(a):
+        a, b = b, a
+    dp = list(range(len(b)+1))
+    for i, x in enumerate(a, 1):
+        cur = [i] + [0] * len(b)
+        for j, y in enumerate(b, 1):
+            cur[j] = min(dp[j]+1, cur[j-1]+1, dp[j-1]+(x != y))
+        dp = cur
+    return dp[-1]
+
+def count_subsequence_ways(source, target, mod=None):
+    dp = [0] * (len(target)+1)
+    dp[0] = 1
+    for ch in source:
+        for j in range(len(target), 0, -1):
+            if ch == target[j-1]:
+                dp[j] += dp[j-1]
+                if mod:
+                    dp[j] %= mod
+    return dp[-1]
+~~~
+
+**Độ phức tạp:** LCS/Edit Distance O(nm) thời gian, O(min(n,m)) bộ nhớ; đếm subsequence O(nm) thời gian, O(m) bộ nhớ.
+
+## 3.19. Chọn thuật toán chuỗi theo dạng bài
+
+| Kỹ thuật | Bài toán giải quyết | Độ phức tạp thường gặp |
+|---|---|---|
+| KMP / prefix function | pattern matching, border, period | O(n+m) |
+| Z-function | prefix matching tại mọi vị trí | O(n+m) |
+| Rolling hash / Rabin–Karp | so sánh substring, tìm đoạn trùng | O(1) mỗi hash query sau tiền xử lý; xác suất |
+| Trie | từ điển, prefix, Word Break | theo tổng độ dài từ |
+| Aho–Corasick | tìm nhiều pattern trong một text | O(total pattern + text + matches) |
+| Manacher | longest palindromic substring | O(n) |
+| Suffix Array + LCP | suffix order, repeated substring, distinct substring | O(n log² n) với code trên |
+| Suffix Automaton | substring membership, distinct/common substring | O(n) kỳ vọng |
+| Eertree | palindrome phân biệt | O(n) kỳ vọng |
+| Duval / Lyndon | minimal rotation, Lyndon factorization | O(n) |
+| LCS / Edit Distance DP | so sánh và biến đổi hai chuỗi | O(nm) |
+| Suffix Tree | truy vấn substring nâng cao | O(n) dựng với Ukkonen; cài đặt phức tạp |
+| BWT / FM-index | nén và tìm kiếm văn bản lớn | phụ thuộc rank structure |
+| Suffix Array + Wavelet Tree | range counting/order statistics trên suffix positions | thường O(log n) mỗi truy vấn |
+
+
+
+### Thuật ngữ thi đấu Anh–Việt
+
+| English term thường dùng | Thuật ngữ tiếng Việt | Cách dùng trong đề thi |
+|---|---|---|
+| String Matching / Pattern Matching | Khớp mẫu chuỗi | Tìm vị trí pattern trong text |
+| Prefix Function | Hàm tiền tố | Mảng border dài nhất của từng prefix |
+| Border | Viền (tiền tố đồng thời là hậu tố) | Finding Borders |
+| Period | Chu kỳ | Finding Periods / Repeating Substring |
+| Z-function | Hàm Z | Độ dài prefix khớp tại từng vị trí |
+| Rolling Hash / String Hashing | Băm chuỗi | So sánh substring xác suất |
+| Trie | Cây tiền tố | Từ điển và prefix queries |
+| Suffix Array | Mảng hậu tố | Sắp xếp suffix theo thứ tự từ điển |
+| LCP Array | Mảng tiền tố chung dài nhất | LCP giữa các suffix kề |
+| Suffix Automaton | Ô-tô-mát hậu tố | Substring membership / distinct substrings |
+| Aho–Corasick | Thuật toán Aho–Corasick | Multiple pattern matching |
+| Palindromic Tree (Eertree) | Cây palindrome | Đếm palindrome phân biệt |
+| Minimal Rotation | Phép xoay vòng nhỏ nhất | Chuỗi vòng có thứ tự từ điển nhỏ nhất |
+| Longest Common Subsequence (LCS) | Dãy con chung dài nhất | Hai chuỗi, không yêu cầu liên tiếp |
+| Edit Distance | Khoảng cách chỉnh sửa | Chèn, xóa, thay thế ký tự |
+
+**Quy tắc chọn:** một pattern → KMP/Z; nhiều pattern → Aho–Corasick; từ điển prefix → Trie; substring queries → hash (chấp nhận collision) hoặc suffix structures; palindrome → Manacher/Eertree; distinct substrings → Suffix Array + LCP hoặc SAM; so sánh/biến đổi hai chuỗi → DP.
+
 ---
 
 # 4. Mảng, sắp xếp, tìm kiếm và kỹ thuật đoạn
@@ -4082,6 +4715,639 @@ class Trie:
 | Aho–Corasick | search many patterns simultaneously | O(total pattern length + text + matches) |
 | Palindromic Tree (Eertree) | maintain distinct palindromic substrings | O(n) |
 | Lyndon factorization | word structure and string algorithms | algorithm-dependent |
+
+
+## 3.7. String model and basic processing
+
+**Use cases:** normalize and inspect text, count characters, test anagrams and palindromes, check subsequences, run-length encode text, and find a window satisfying character-frequency constraints.
+
+- **String:** an ordered character sequence; Python str is immutable and indexes Unicode code points.
+- **Substring:** a contiguous segment.
+- **Subsequence:** preserves order but need not be contiguous.
+- **Prefix / suffix:** a segment beginning/ending at a string boundary.
+- **Border:** both a prefix and suffix; a proper border is shorter than the whole string.
+- **Period:** p such that s[i] = s[i-p] for every i >= p.
+- **Lexicographical order:** comparison decided by the first differing character.
+
+~~~python
+from collections import Counter
+
+def are_anagrams(a, b):
+    return Counter(a) == Counter(b)
+
+def is_palindrome(s):
+    return s == s[::-1]
+
+def is_subsequence(pattern, text):
+    j = 0
+    for ch in text:
+        if j < len(pattern) and pattern[j] == ch:
+            j += 1
+    return j == len(pattern)
+
+def run_length_encode(s):
+    out = []
+    for ch in s:
+        if out and out[-1][0] == ch:
+            out[-1] = (ch, out[-1][1] + 1)
+        else:
+            out.append((ch, 1))
+    return out
+
+def minimum_window(s, required):
+    need = Counter(required)
+    missing, left, best = sum(need.values()), 0, None
+    for right, ch in enumerate(s):
+        if need[ch] > 0:
+            missing -= 1
+        need[ch] -= 1
+        while missing == 0:
+            if best is None or right + 1 - left < best[1] - best[0]:
+                best = (left, right + 1)
+            need[s[left]] += 1
+            if need[s[left]] > 0:
+                missing += 1
+            left += 1
+    return "" if best is None else s[best[0]:best[1]]
+~~~
+
+**Complexity:** anagram, palindrome, run-length encoding, and subsequence checks are O(n) expected/time; minimum-window search is O(n) expected.
+
+## 3.8. Prefix function, borders, periods, and KMP
+
+**Use cases:** find all pattern occurrences; find the longest or all borders; and determine the smallest period. KMP reuses the already-matched prefix after a mismatch instead of restarting from the beginning.
+
+~~~python
+def prefix_function(s):
+    pi = [0] * len(s)
+    for i in range(1, len(s)):
+        j = pi[i - 1]
+        while j and s[i] != s[j]:
+            j = pi[j - 1]
+        if s[i] == s[j]:
+            j += 1
+        pi[i] = j
+    return pi
+
+def kmp_search(text, pattern):
+    if not pattern:
+        return list(range(len(text) + 1))
+    pi, result, j = prefix_function(pattern), [], 0
+    for i, ch in enumerate(text):
+        while j and ch != pattern[j]:
+            j = pi[j - 1]
+        if ch == pattern[j]:
+            j += 1
+        if j == len(pattern):
+            result.append(i - len(pattern) + 1)
+            j = pi[j - 1]
+    return result
+
+def all_borders(s):
+    if not s:
+        return []
+    pi, result = prefix_function(s), []
+    k = pi[-1]
+    while k:
+        result.append(k)
+        k = pi[k - 1]
+    return result[::-1]
+
+def smallest_period(s):
+    if not s:
+        return 0
+    p = len(s) - prefix_function(s)[-1]
+    return p if len(s) % p == 0 else len(s)
+~~~
+
+**Complexity:** prefix function O(n), KMP O(n+m), border enumeration O(n + number of borders).
+
+## 3.9. Z-function
+
+**Use cases:** compute the prefix-match length at every position; pattern matching; count occurrences of every prefix. Z[i] is the length of the prefix matching the suffix that starts at i.
+
+~~~python
+def z_function(s):
+    n = len(s)
+    z = [0] * n
+    left = right = 0
+    for i in range(1, n):
+        if i <= right:
+            z[i] = min(right - i + 1, z[i - left])
+        while i + z[i] < n and s[z[i]] == s[i + z[i]]:
+            z[i] += 1
+        if i + z[i] - 1 > right:
+            left, right = i, i + z[i] - 1
+    return z
+
+def z_search(text, pattern):
+    if not pattern:
+        return list(range(len(text) + 1))
+    sep = object()
+    a = list(pattern) + [sep] + list(text)
+    z = z_function(a)
+    m = len(pattern)
+    return [i - m - 1 for i in range(m + 1, len(a)) if z[i] >= m]
+
+def prefix_occurrence_counts(s):
+    z, n = z_function(s), len(s)
+    count = [0] * (n + 1)
+    for x in z:
+        count[x] += 1
+    for length in range(n - 1, 0, -1):
+        count[length] += count[length + 1]
+    for length in range(1, n + 1):
+        count[length] += 1
+    return count
+~~~
+
+**Complexity:** Z-array O(n); pattern matching O(n+m).
+
+## 3.10. Rolling hash, Rabin–Karp, and palindrome queries
+
+**Use cases:** fast substring comparison, hash-based pattern search, palindrome checks across many range queries, and duplicate-substring detection. Hashing is probabilistic: double hashing reduces collision risk but does not eliminate it.
+
+~~~python
+class DoubleRollingHash:
+    MODS = (1_000_000_007, 1_000_000_009)
+    BASE = 911_382_323
+
+    def __init__(self, s):
+        self.n = len(s)
+        self.powers, self.prefix = [], []
+        for mod in self.MODS:
+            power, pref = [1] * (self.n + 1), [0] * (self.n + 1)
+            for i, ch in enumerate(s):
+                power[i + 1] = power[i] * self.BASE % mod
+                pref[i + 1] = (pref[i] * self.BASE + ord(ch) + 1) % mod
+            self.powers.append(power)
+            self.prefix.append(pref)
+
+    def get(self, l, r):
+        return tuple((p[r] - p[l] * pw[r-l]) % mod
+                     for mod, p, pw in zip(self.MODS, self.prefix, self.powers))
+
+def rabin_karp(text, pattern):
+    n, m = len(text), len(pattern)
+    if m == 0:
+        return list(range(n + 1))
+    if m > n:
+        return []
+    ht, hp = DoubleRollingHash(text), DoubleRollingHash(pattern)
+    target = hp.get(0, m)
+    return [i for i in range(n - m + 1) if ht.get(i, i + m) == target]
+
+def palindrome_queries(s, queries):
+    fwd, rev, n = DoubleRollingHash(s), DoubleRollingHash(s[::-1]), len(s)
+    return [fwd.get(l, r) == rev.get(n-r, n-l) for l, r in queries]
+~~~
+
+**Complexity:** preprocessing O(n), each hash query O(1), Rabin–Karp O(n+m) expected. Verify equal hashes directly when deterministic correctness is required.
+
+## 3.11. Trie and Word Break
+
+**Use cases:** prefix dictionaries, autocomplete, word lookup, prefix checks, and segmenting a string into valid dictionary words. A Trie shares common prefixes among stored words.
+
+~~~python
+class Trie:
+    def __init__(self):
+        self.next = [{}]
+        self.terminal = [False]
+
+    def insert(self, word):
+        v = 0
+        for ch in word:
+            if ch not in self.next[v]:
+                self.next[v][ch] = len(self.next)
+                self.next.append({})
+                self.terminal.append(False)
+            v = self.next[v][ch]
+        self.terminal[v] = True
+
+    def search(self, word):
+        v = 0
+        for ch in word:
+            if ch not in self.next[v]:
+                return False
+            v = self.next[v][ch]
+        return self.terminal[v]
+
+    def starts_with(self, prefix):
+        v = 0
+        for ch in prefix:
+            if ch not in self.next[v]:
+                return False
+            v = self.next[v][ch]
+        return True
+
+def word_break(text, words):
+    trie = Trie()
+    for word in words:
+        trie.insert(word)
+    dp = [False] * (len(text) + 1)
+    dp[0] = True
+    for i in range(len(text)):
+        if not dp[i]:
+            continue
+        v = 0
+        for j in range(i, len(text)):
+            if text[j] not in trie.next[v]:
+                break
+            v = trie.next[v][text[j]]
+            if trie.terminal[v]:
+                dp[j + 1] = True
+    return dp[-1]
+~~~
+
+**Complexity:** Trie construction O(total word length); lookup O(word length); Word Break O(nL), where L is the maximum word length.
+
+## 3.12. Manacher – palindromic substrings
+
+**Use cases:** find the longest palindromic substring, obtain odd/even palindrome radii at every center, and count palindromic substring occurrences. It processes all centers in O(n), unlike independent center expansion in O(n²).
+
+~~~python
+def manacher(s):
+    n = len(s)
+    odd = [0] * n
+    l, r = 0, -1
+    for i in range(n):
+        k = 1 if i > r else min(odd[l + r - i], r - i + 1)
+        while i-k >= 0 and i+k < n and s[i-k] == s[i+k]:
+            k += 1
+        odd[i] = k
+        if i+k-1 > r:
+            l, r = i-k+1, i+k-1
+    even = [0] * n
+    l, r = 0, -1
+    for i in range(n):
+        k = 0 if i > r else min(even[l + r - i + 1], r-i+1)
+        while i-k-1 >= 0 and i+k < n and s[i-k-1] == s[i+k]:
+            k += 1
+        even[i] = k
+        if i+k-1 > r:
+            l, r = i-k, i+k-1
+    return odd, even
+
+def longest_palindromic_substring(s):
+    if not s:
+        return ""
+    odd, even = manacher(s)
+    best_l, best_len = 0, 1
+    for i, k in enumerate(odd):
+        if 2*k-1 > best_len:
+            best_l, best_len = i-k+1, 2*k-1
+    for i, k in enumerate(even):
+        if 2*k > best_len:
+            best_l, best_len = i-k, 2*k
+    return s[best_l:best_l+best_len]
+~~~
+
+**Complexity:** O(n) time and O(n) space; the number of palindromic substring occurrences is sum(odd) + sum(even).
+
+## 3.13. Suffix Array and LCP (Kasai)
+
+**Use cases:** sort suffixes lexicographically; find the longest repeated substring; count distinct substrings; and build LCP or substring-order queries. Suffix Array + LCP is useful when suffix order is central to the problem.
+
+~~~python
+def suffix_array(s):
+    n = len(s)
+    if not n:
+        return []
+    sa, rank, k = list(range(n)), [ord(ch) for ch in s], 1
+    while k < n:
+        sa.sort(key=lambda i: (rank[i], rank[i+k] if i+k < n else -1))
+        nr = [0] * n
+        for j in range(1, n):
+            a, b = sa[j-1], sa[j]
+            x = (rank[a], rank[a+k] if a+k < n else -1)
+            y = (rank[b], rank[b+k] if b+k < n else -1)
+            nr[b] = nr[a] + (x != y)
+        rank = nr
+        if rank[sa[-1]] == n-1:
+            break
+        k *= 2
+    return sa
+
+def kasai_lcp(s, sa):
+    n = len(s)
+    rank = [0] * n
+    for i, p in enumerate(sa):
+        rank[p] = i
+    lcp, k = [0] * n, 0
+    for i in range(n):
+        r = rank[i]
+        if r == 0:
+            continue
+        j = sa[r-1]
+        while i+k < n and j+k < n and s[i+k] == s[j+k]:
+            k += 1
+        lcp[r] = k
+        if k:
+            k -= 1
+    return lcp
+
+def count_distinct_substrings(s):
+    sa = suffix_array(s)
+    lcp = kasai_lcp(s, sa)
+    return len(s) * (len(s)+1) // 2 - sum(lcp)
+
+def longest_repeated_substring(s):
+    sa = suffix_array(s)
+    lcp = kasai_lcp(s, sa)
+    if not lcp or max(lcp) == 0:
+        return ""
+    i = max(range(len(lcp)), key=lcp.__getitem__)
+    return s[sa[i]:sa[i]+lcp[i]]
+~~~
+
+**Complexity:** this sort-based suffix-array construction is O(n log² n); Kasai is O(n); complete routines above are O(n log² n). Counting-sort doubling or SA-IS can improve construction to O(n log n) or O(n).
+
+## 3.14. Suffix Automaton (SAM)
+
+**Use cases:** substring membership, distinct-substring counting, and longest common substring between two strings. A SAM represents the set of substrings with O(n) states.
+
+~~~python
+class SuffixAutomaton:
+    def __init__(self, s=""):
+        self.next, self.link, self.length = [{}], [-1], [0]
+        self.last = 0
+        for ch in s:
+            self.extend(ch)
+
+    def extend(self, ch):
+        cur = len(self.next)
+        self.next.append({})
+        self.length.append(self.length[self.last] + 1)
+        self.link.append(0)
+        p = self.last
+        while p != -1 and ch not in self.next[p]:
+            self.next[p][ch] = cur
+            p = self.link[p]
+        if p == -1:
+            self.link[cur] = 0
+        else:
+            q = self.next[p][ch]
+            if self.length[p] + 1 == self.length[q]:
+                self.link[cur] = q
+            else:
+                clone = len(self.next)
+                self.next.append(self.next[q].copy())
+                self.length.append(self.length[p] + 1)
+                self.link.append(self.link[q])
+                while p != -1 and self.next[p].get(ch) == q:
+                    self.next[p][ch] = clone
+                    p = self.link[p]
+                self.link[q] = self.link[cur] = clone
+        self.last = cur
+
+    def contains(self, pattern):
+        v = 0
+        for ch in pattern:
+            if ch not in self.next[v]:
+                return False
+            v = self.next[v][ch]
+        return True
+
+    def count_distinct_substrings(self):
+        return sum(self.length[v] - self.length[self.link[v]]
+                   for v in range(1, len(self.next)))
+
+def longest_common_substring(a, b):
+    sam = SuffixAutomaton(a)
+    v = length = best = end = 0
+    for i, ch in enumerate(b):
+        while v and ch not in sam.next[v]:
+            v = sam.link[v]
+            length = sam.length[v]
+        if ch in sam.next[v]:
+            v = sam.next[v][ch]
+            length += 1
+        else:
+            v, length = 0, 0
+        if length > best:
+            best, end = length, i
+    return b[end-best+1:end+1]
+~~~
+
+**Complexity:** O(n) states; construction and membership O(n)/O(m) expected with dictionary transitions; distinct-substring count O(n); longest common substring O(n+m) expected.
+
+## 3.15. Aho–Corasick – multiple pattern matching
+
+**Use cases:** find many keywords in one text, count each pattern's occurrences, and solve dictionary-matching problems. It combines a Trie with KMP-like failure links.
+
+~~~python
+from collections import deque
+
+class AhoCorasick:
+    def __init__(self, patterns):
+        self.next, self.fail, self.out = [{}], [0], [[]]
+        for pid, word in enumerate(patterns):
+            v = 0
+            for ch in word:
+                if ch not in self.next[v]:
+                    self.next[v][ch] = len(self.next)
+                    self.next.append({})
+                    self.fail.append(0)
+                    self.out.append([])
+                v = self.next[v][ch]
+            self.out[v].append(pid)
+        q = deque(self.next[0].values())
+        while q:
+            v = q.popleft()
+            for ch, u in self.next[v].items():
+                f = self.fail[v]
+                while f and ch not in self.next[f]:
+                    f = self.fail[f]
+                self.fail[u] = self.next[f].get(ch, 0)
+                self.out[u].extend(self.out[self.fail[u]])
+                q.append(u)
+
+    def search(self, text):
+        v, matches = 0, []
+        for i, ch in enumerate(text):
+            while v and ch not in self.next[v]:
+                v = self.fail[v]
+            v = self.next[v].get(ch, 0)
+            for pid in self.out[v]:
+                matches.append((i, pid))
+        return matches
+~~~
+
+**Complexity:** construction O(total pattern length) expected; scanning O(text length + number of matches) expected. Each result is (end_index, pattern_id).
+
+## 3.16. Palindromic Tree (Eertree)
+
+**Use cases:** count distinct palindromic substrings and maintain newly discovered palindromes as characters are appended. Manacher stores radii at centers; an Eertree creates one node per distinct palindrome.
+
+~~~python
+class Eertree:
+    def __init__(self):
+        self.s = []
+        self.next = [{}, {}]
+        self.length = [-1, 0]
+        self.link = [0, 0]
+        self.last = 1
+
+    def add(self, ch):
+        pos = len(self.s)
+        self.s.append(ch)
+        cur = self.last
+        while pos-1-self.length[cur] < 0 or self.s[pos-1-self.length[cur]] != ch:
+            cur = self.link[cur]
+        if ch in self.next[cur]:
+            self.last = self.next[cur][ch]
+            return self.last, False
+        node = len(self.next)
+        self.next.append({})
+        self.length.append(self.length[cur] + 2)
+        self.link.append(1)
+        self.next[cur][ch] = node
+        if self.length[node] > 1:
+            p = self.link[cur]
+            while pos-1-self.length[p] < 0 or self.s[pos-1-self.length[p]] != ch:
+                p = self.link[p]
+            self.link[node] = self.next[p][ch]
+        self.last = node
+        return node, True
+
+def distinct_palindrome_count(s):
+    tree = Eertree()
+    for ch in s:
+        tree.add(ch)
+    return len(tree.next) - 2
+~~~
+
+**Complexity:** O(n) expected with dictionary transitions; there are at most n distinct palindromic substrings.
+
+## 3.17. Minimal Rotation and Lyndon factorization
+
+**Use cases:** find the lexicographically smallest cyclic rotation, canonicalize cyclic strings, and factor a string into Lyndon words. These techniques appear in cyclic-string and word-structure problems.
+
+~~~python
+def minimal_rotation(s):
+    n = len(s)
+    if not n:
+        return ""
+    t, i, j, k = s+s, 0, 1, 0
+    while i < n and j < n and k < n:
+        a, b = t[i+k], t[j+k]
+        if a == b:
+            k += 1
+        else:
+            if a > b:
+                i = i+k+1
+                if i <= j:
+                    i = j+1
+            else:
+                j = j+k+1
+                if j <= i:
+                    j = i+1
+            k = 0
+    start = min(i, j)
+    return t[start:start+n]
+
+def lyndon_factorization(s):
+    n, i, factors = len(s), 0, []
+    while i < n:
+        j, k = i+1, i
+        while j < n and s[k] <= s[j]:
+            k = i if s[k] < s[j] else k+1
+            j += 1
+        length = j-k
+        while i <= k:
+            factors.append(s[i:i+length])
+            i += length
+    return factors
+~~~
+
+**Complexity:** both O(n); Lyndon factors concatenate to the original string.
+
+## 3.18. Dynamic Programming on strings
+
+**Use cases:** find the longest common subsequence (LCS), compute minimum insert/delete/replace operations (Edit Distance), and count index-distinct ways to form a target subsequence. A subsequence need not be contiguous, unlike a substring.
+
+~~~python
+def lcs_length(a, b):
+    if len(b) > len(a):
+        a, b = b, a
+    dp = [0] * (len(b)+1)
+    for x in a:
+        prev = 0
+        for j, y in enumerate(b, 1):
+            old = dp[j]
+            dp[j] = prev+1 if x == y else max(dp[j], dp[j-1])
+            prev = old
+    return dp[-1]
+
+def edit_distance(a, b):
+    if len(b) > len(a):
+        a, b = b, a
+    dp = list(range(len(b)+1))
+    for i, x in enumerate(a, 1):
+        cur = [i] + [0] * len(b)
+        for j, y in enumerate(b, 1):
+            cur[j] = min(dp[j]+1, cur[j-1]+1, dp[j-1]+(x != y))
+        dp = cur
+    return dp[-1]
+
+def count_subsequence_ways(source, target, mod=None):
+    dp = [0] * (len(target)+1)
+    dp[0] = 1
+    for ch in source:
+        for j in range(len(target), 0, -1):
+            if ch == target[j-1]:
+                dp[j] += dp[j-1]
+                if mod:
+                    dp[j] %= mod
+    return dp[-1]
+~~~
+
+**Complexity:** LCS/Edit Distance O(nm) time and O(min(n,m)) space; subsequence counting O(nm) time and O(m) space.
+
+## 3.19. Choosing a string algorithm by problem type
+
+| Technique | Problem solved | Common complexity |
+|---|---|---|
+| KMP / prefix function | pattern matching, borders, periods | O(n+m) |
+| Z-function | prefix matching at every position | O(n+m) |
+| Rolling hash / Rabin–Karp | substring comparison and duplicate search | O(1) per hash query after preprocessing; probabilistic |
+| Trie | dictionary, prefixes, Word Break | proportional to total word length |
+| Aho–Corasick | search many patterns in one text | O(total pattern + text + matches) |
+| Manacher | longest palindromic substring | O(n) |
+| Suffix Array + LCP | suffix order, repeated/distinct substrings | O(n log² n) with the implementation above |
+| Suffix Automaton | substring membership, distinct/common substrings | O(n) expected |
+| Eertree | distinct palindromes | O(n) expected |
+| Duval / Lyndon | minimal rotation, Lyndon factorization | O(n) |
+| LCS / Edit Distance DP | compare and transform two strings | O(nm) |
+| Suffix Tree | advanced substring queries | O(n) construction with Ukkonen; complex implementation |
+| BWT / FM-index | compression and large-text search | depends on rank structure |
+| Suffix Array + Wavelet Tree | range counting/order statistics on suffix positions | often O(log n) per query |
+
+
+
+### Competitive-programming terminology
+
+| Standard English term | Vietnamese equivalent | Typical task wording |
+|---|---|---|
+| String Matching / Pattern Matching | Khớp mẫu chuỗi | Find pattern occurrences in a text |
+| Prefix Function | Hàm tiền tố | Longest border of every prefix |
+| Border | Viền (prefix that is also a suffix) | Finding Borders |
+| Period | Chu kỳ | Finding Periods / Repeating Substring |
+| Z-function | Hàm Z | Prefix-match length at every position |
+| Rolling Hash / String Hashing | Băm chuỗi | Probabilistic substring comparison |
+| Trie | Cây tiền tố | Dictionary and prefix queries |
+| Suffix Array | Mảng hậu tố | Lexicographically sorted suffixes |
+| LCP Array | Mảng tiền tố chung dài nhất | LCP of adjacent suffixes |
+| Suffix Automaton | Ô-tô-mát hậu tố | Substring membership / distinct substrings |
+| Aho–Corasick | Thuật toán Aho–Corasick | Multiple pattern matching |
+| Palindromic Tree (Eertree) | Cây palindrome | Count distinct palindromic substrings |
+| Minimal Rotation | Phép xoay vòng nhỏ nhất | Lexicographically smallest cyclic rotation |
+| Longest Common Subsequence (LCS) | Dãy con chung dài nhất | Two strings; not necessarily contiguous |
+| Edit Distance | Khoảng cách chỉnh sửa | Character insertions, deletions, and replacements |
+
+The English names follow the conventional terminology used in competitive-programming materials and task titles; they are not claimed to be an official unified glossary issued by ICPC, CSES, or Codeforces.
+
+**Selection guide:** one pattern → KMP/Z; many patterns → Aho–Corasick; prefix dictionary → Trie; substring queries → hashing (if collision risk is acceptable) or suffix structures; palindromes → Manacher/Eertree; distinct substrings → Suffix Array + LCP or SAM; comparing/transforming two strings → DP.
 
 ---
 
