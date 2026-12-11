@@ -2862,13 +2862,13 @@ def convex_diameter_squared(hull):
 
 ## 13.9. Sweep line và geometry nâng cao
 
-- Bentley–Ottmann: giao cắt đoạn thẳng.
-- Line/circle intersection.
-- Half-plane intersection.
-- Voronoi diagram / Delaunay triangulation.
-- Minkowski sum.
-- Separating Axis Theorem cho đa giác lồi.
-- Spatial hashing / R-tree để lọc cặp đối tượng gần nhau.
+- Bentley–Ottmann: tìm toàn bộ giao điểm của nhiều đoạn thẳng trong mặt phẳng.
+- Line/circle intersection: xác định giao điểm giữa đường thẳng/đoạn thẳng và đường tròn để giải bài toán va chạm, tiếp xúc.
+- Half-plane intersection: tìm miền lồi thỏa đồng thời nhiều bất đẳng thức tuyến tính.
+- Voronoi diagram / Delaunay triangulation: truy vấn điểm gần nhất, phân vùng theo điểm đại diện và dựng tam giác lân cận.
+- Minkowski sum: tính miền vị trí tương đối/va chạm của hai vật thể, thường dùng trong bài toán robot motion.
+- Separating Axis Theorem: kiểm tra hai đa giác lồi có giao nhau hay không.
+- Spatial hashing / R-tree: lọc nhanh các cặp đối tượng có khả năng ở gần hoặc va chạm trong dữ liệu không gian lớn.
 
 
 ~~~python
@@ -2939,8 +2939,6 @@ def sign_with_tolerance(value, eps=1e-12):
 
 Giải các phần con độc lập, rồi kết hợp. Ví dụ merge sort, closest pair, divide-and-conquer DP optimization.
 
-
-~~~python
 
 ~~~python
 # Merge sort: recursively sort halves and merge them in linear time.
@@ -3041,8 +3039,6 @@ def mo_distinct_count(a, queries):
 
 Đọc toàn bộ truy vấn, sắp xếp theo một thứ tự thuận lợi rồi trả lời cùng một lượt. Ví dụ sweep line, DSU offline, parallel binary search.
 
-
-~~~python
 
 ~~~python
 # For each (X, L, R), count points (x, y) with x <= X and L <= y <= R.
@@ -3237,14 +3233,14 @@ def grundy_numbers(max_n, moves):
 
 ## 14.8. String/graph/geometry data structures
 
-- Suffix automaton/tree.
-- Link-Cut Tree cho dynamic forest.
-- Euler Tour Tree.
-- Persistent segment tree.
-- Wavelet tree/matrix.
-- K-d tree.
-- Li Chao tree.
-- Treap và implicit treap.
+- Suffix automaton/tree: truy vấn substring, số substring phân biệt, hoặc cấu trúc xuất hiện của chuỗi.
+- Link-Cut Tree: cập nhật cạnh và truy vấn đường đi trên dynamic forest.
+- Euler Tour Tree: duy trì liên thông và truy vấn thành phần trong dynamic forest.
+- Persistent segment tree: giữ nhiều phiên bản mảng/cây và truy vấn lịch sử, ví dụ k-th smallest trong đoạn.
+- Wavelet tree/matrix: range k-th, đếm số phần tử nhỏ hơn một ngưỡng và truy vấn tần suất trong đoạn.
+- K-d tree: truy vấn láng giềng gần nhất/range search trong không gian nhiều chiều.
+- Li Chao tree: duy trì tập đường thẳng để truy vấn min/max tại một tọa độ.
+- Treap và implicit treap: ordered set hoặc chuỗi động hỗ trợ split/merge, chèn/xóa và đảo đoạn.
 
 ---
 
@@ -6521,13 +6517,13 @@ def convex_diameter_squared(hull):
 
 ## 13.9. Sweep-line and advanced geometry
 
-- Bentley–Ottmann segment intersection.
-- Line-circle and circle-circle intersection.
-- Half-plane intersection.
-- Voronoi diagrams and Delaunay triangulation.
-- Minkowski sums.
-- Separating Axis Theorem for convex polygons.
-- Spatial hashing and R-trees for filtering nearby objects.
+- Bentley–Ottmann segment intersection: report all intersections among a set of line segments.
+- Line-circle and circle-circle intersection: compute geometric contact points for collision and tangency problems.
+- Half-plane intersection: find the convex region satisfying a set of linear inequalities.
+- Voronoi diagrams and Delaunay triangulation: nearest-site queries, spatial partitioning, and proximity graphs.
+- Minkowski sums: compute configuration-space obstacles and relative-position regions.
+- Separating Axis Theorem: test whether two convex polygons overlap.
+- Spatial hashing and R-trees: filter nearby object pairs efficiently in large spatial datasets.
 
 
 ~~~python
@@ -6598,6 +6594,27 @@ def sign_with_tolerance(value, eps=1e-12):
 
 Solve independent subproblems and combine their results. Examples include merge sort, closest pair of points, and divide-and-conquer DP optimization.
 
+
+~~~python
+# Merge sort: recursively sort halves and merge them in linear time.
+def merge_sort(a):
+    if len(a) <= 1:
+        return a[:]
+    mid = len(a) // 2
+    left, right = merge_sort(a[:mid]), merge_sort(a[mid:])
+    out = []
+    i = j = 0
+    while i < len(left) and j < len(right):
+        if left[i] <= right[j]:
+            out.append(left[i]); i += 1
+        else:
+            out.append(right[j]); j += 1
+    out.extend(left[i:])
+    out.extend(right[j:])
+    return out
+~~~
+
+
 ## 14.2. Mo's Algorithm
 
 Sort range queries by blocks of their left endpoints and move the current interval. It commonly takes `O((N+Q)√N)` when add/remove operations are O(1). Use it when simpler online data structures do not fit.
@@ -6657,6 +6674,37 @@ def mo_distinct_count(a, queries):
 ## 14.3. Offline queries
 
 Read all queries, reorder them advantageously, and answer them in one pass. Examples include sweep line, offline DSU, and parallel binary search.
+
+
+~~~python
+# For each (X, L, R), count points (x, y) with x <= X and L <= y <= R.
+from bisect import bisect_left, bisect_right
+
+def offline_rectangle_counts(points, queries):
+    ys = sorted({y for _, y in points})
+    bit = [0] * (len(ys) + 1)
+    def add(i):
+        i += 1
+        while i < len(bit):
+            bit[i] += 1
+            i += i & -i
+    def prefix(end):
+        total = 0
+        while end:
+            total += bit[end]
+            end -= end & -end
+        return total
+    points = sorted(points)
+    ordered = sorted(enumerate(queries), key=lambda z: z[1][0])
+    ans, p = [0] * len(queries), 0
+    for qi, (x_limit, low_y, high_y) in ordered:
+        while p < len(points) and points[p][0] <= x_limit:
+            add(bisect_left(ys, points[p][1]))
+            p += 1
+        ans[qi] = prefix(bisect_right(ys, high_y)) - prefix(bisect_left(ys, low_y))
+    return ans
+~~~
+
 
 ## 14.4. Parallel Binary Search
 
@@ -6790,14 +6838,14 @@ def grundy_numbers(max_n, moves):
 
 ## 14.8. Advanced structures
 
-- Suffix automaton and suffix tree.
-- Link-Cut Tree for dynamic forests.
-- Euler Tour Tree.
-- Persistent segment tree.
-- Wavelet tree/matrix.
-- K-d tree.
-- Li Chao tree.
-- Treap and implicit treap.
+- Suffix automaton/tree: substring queries, distinct-substring counting, and occurrence-related string queries.
+- Link-Cut Tree: edge updates and path queries in a dynamic forest.
+- Euler Tour Tree: connectivity and component queries in a dynamic forest.
+- Persistent segment tree: historical versions and range order statistics such as k-th smallest.
+- Wavelet tree/matrix: range k-th, threshold counting, and frequency queries.
+- K-d tree: nearest-neighbor and orthogonal range queries in multidimensional space.
+- Li Chao tree: maintain lines and answer minimum/maximum-at-x queries.
+- Treap and implicit treap: ordered sets or dynamic sequences with split/merge, insertion/deletion, and range reversal.
 
 ---
 
