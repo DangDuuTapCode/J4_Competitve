@@ -3,6 +3,8 @@
 > A practical, bilingual-companion guide for the J4_Competitve repository. It covers Python's object model from the fundamentals to advanced language features, with runnable examples and links to original exercises.
 >
 > **Target version:** Python 3.10+.
+>
+> **Vietnamese edition:** [Python OOP — Lập trình hướng đối tượng](python-oop.md).
 
 ## Contents
 
