@@ -4,7 +4,7 @@
 >
 > **Phiên bản:** Python 3.10+.
 >
-> **English edition:** [Python Object-Oriented Programming](python-oop.en.md) — bản dịch đầy đủ với thuật ngữ OOP tiếng Anh.
+> **English edition:** [English edition below](#python-object-oriented-programming-oop) — bản dịch đầy đủ với thuật ngữ OOP tiếng Anh.
 
 ## Mục lục
 
