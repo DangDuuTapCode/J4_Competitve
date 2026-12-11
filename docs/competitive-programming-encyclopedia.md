@@ -507,6 +507,8 @@ def run_length_encode(s):
     return out
 
 def minimum_window(s, required):
+    if not required:
+        return ""
     need = Counter(required)
     missing, left, best = sum(need.values()), 0, None
     for right, ch in enumerate(s):
@@ -1074,6 +1076,28 @@ def count_subsequence_ways(source, target, mod=None):
 | Suffix Tree | truy vấn substring nâng cao | O(n) dựng với Ukkonen; cài đặt phức tạp |
 | BWT / FM-index | nén và tìm kiếm văn bản lớn | phụ thuộc rank structure |
 | Suffix Array + Wavelet Tree | range counting/order statistics trên suffix positions | thường O(log n) mỗi truy vấn |
+
+
+
+### Thuật ngữ thi đấu Anh–Việt
+
+| English term thường dùng | Thuật ngữ tiếng Việt | Cách dùng trong đề thi |
+|---|---|---|
+| String Matching / Pattern Matching | Khớp mẫu chuỗi | Tìm vị trí pattern trong text |
+| Prefix Function | Hàm tiền tố | Mảng border dài nhất của từng prefix |
+| Border | Viền (tiền tố đồng thời là hậu tố) | Finding Borders |
+| Period | Chu kỳ | Finding Periods / Repeating Substring |
+| Z-function | Hàm Z | Độ dài prefix khớp tại từng vị trí |
+| Rolling Hash / String Hashing | Băm chuỗi | So sánh substring xác suất |
+| Trie | Cây tiền tố | Từ điển và prefix queries |
+| Suffix Array | Mảng hậu tố | Sắp xếp suffix theo thứ tự từ điển |
+| LCP Array | Mảng tiền tố chung dài nhất | LCP giữa các suffix kề |
+| Suffix Automaton | Ô-tô-mát hậu tố | Substring membership / distinct substrings |
+| Aho–Corasick | Thuật toán Aho–Corasick | Multiple pattern matching |
+| Palindromic Tree (Eertree) | Cây palindrome | Đếm palindrome phân biệt |
+| Minimal Rotation | Phép xoay vòng nhỏ nhất | Chuỗi vòng có thứ tự từ điển nhỏ nhất |
+| Longest Common Subsequence (LCS) | Dãy con chung dài nhất | Hai chuỗi, không yêu cầu liên tiếp |
+| Edit Distance | Khoảng cách chỉnh sửa | Chèn, xóa, thay thế ký tự |
 
 **Quy tắc chọn:** một pattern → KMP/Z; nhiều pattern → Aho–Corasick; từ điển prefix → Trie; substring queries → hash (chấp nhận collision) hoặc suffix structures; palindrome → Manacher/Eertree; distinct substrings → Suffix Array + LCP hoặc SAM; so sánh/biến đổi hai chuỗi → DP.
 
@@ -5298,6 +5322,30 @@ def count_subsequence_ways(source, target, mod=None):
 | Suffix Tree | advanced substring queries | O(n) construction with Ukkonen; complex implementation |
 | BWT / FM-index | compression and large-text search | depends on rank structure |
 | Suffix Array + Wavelet Tree | range counting/order statistics on suffix positions | often O(log n) per query |
+
+
+
+### Competitive-programming terminology
+
+| Standard English term | Vietnamese equivalent | Typical task wording |
+|---|---|---|
+| String Matching / Pattern Matching | Khớp mẫu chuỗi | Find pattern occurrences in a text |
+| Prefix Function | Hàm tiền tố | Longest border of every prefix |
+| Border | Viền (prefix that is also a suffix) | Finding Borders |
+| Period | Chu kỳ | Finding Periods / Repeating Substring |
+| Z-function | Hàm Z | Prefix-match length at every position |
+| Rolling Hash / String Hashing | Băm chuỗi | Probabilistic substring comparison |
+| Trie | Cây tiền tố | Dictionary and prefix queries |
+| Suffix Array | Mảng hậu tố | Lexicographically sorted suffixes |
+| LCP Array | Mảng tiền tố chung dài nhất | LCP of adjacent suffixes |
+| Suffix Automaton | Ô-tô-mát hậu tố | Substring membership / distinct substrings |
+| Aho–Corasick | Thuật toán Aho–Corasick | Multiple pattern matching |
+| Palindromic Tree (Eertree) | Cây palindrome | Count distinct palindromic substrings |
+| Minimal Rotation | Phép xoay vòng nhỏ nhất | Lexicographically smallest cyclic rotation |
+| Longest Common Subsequence (LCS) | Dãy con chung dài nhất | Two strings; not necessarily contiguous |
+| Edit Distance | Khoảng cách chỉnh sửa | Character insertions, deletions, and replacements |
+
+The English names follow the conventional terminology used in competitive-programming materials and task titles; they are not claimed to be an official unified glossary issued by ICPC, CSES, or Codeforces.
 
 **Selection guide:** one pattern → KMP/Z; many patterns → Aho–Corasick; prefix dictionary → Trie; substring queries → hashing (if collision risk is acceptable) or suffix structures; palindromes → Manacher/Eertree; distinct substrings → Suffix Array + LCP or SAM; comparing/transforming two strings → DP.
 
