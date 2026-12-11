@@ -640,6 +640,27 @@ def longest_window_sum_at_most_k(a, k):
 
 Dùng cho đoạn liên tiếp khi có thể mở rộng/thu hẹp cửa sổ mà vẫn duy trì điều kiện. Với tổng đoạn và số không âm, cửa sổ có tính đơn điệu. Với số âm, thường phải chuyển sang prefix sum + hashmap/monotonic deque.
 
+
+~~~python
+from collections import deque
+
+
+def sliding_window_minimum(a, k):
+    if not 1 <= k <= len(a):
+        raise ValueError("k must be between 1 and len(a)")
+    dq = deque()
+    result = []
+    for i, value in enumerate(a):
+        while dq and dq[0] <= i - k:
+            dq.popleft()
+        while dq and a[dq[-1]] >= value:
+            dq.pop()
+        dq.append(i)
+        if i >= k - 1:
+            result.append(a[dq[0]])
+    return result
+~~~
+
 ## 4.8. Meet in the middle
 
 Khi `N` khoảng 40, chia mảng thành hai nửa, liệt kê tổng subset từng nửa (`2^(N/2)`), rồi kết hợp bằng binary search hoặc two pointers. Đây là cầu nối giữa brute force `2^N` và DP theo tổng.
@@ -1147,6 +1168,36 @@ def sliding_window_minimum(a, k):
 
 `heapq` là min-heap. Dùng cho Dijkstra, scheduling, k phần tử nhỏ nhất/lớn nhất, Huffman.
 
+
+~~~python
+from collections import deque
+import heapq
+
+# Stack: append / pop at the end, amortized O(1).
+stack = []
+stack.append(10)
+stack.append(20)
+top = stack.pop()
+
+# Queue: append at the right, pop from the left, O(1).
+queue = deque([1, 2])
+queue.append(3)
+first = queue.popleft()
+
+# Deque: efficient operations at both ends.
+dq = deque([2, 3])
+dq.appendleft(1)
+dq.append(4)
+leftmost = dq.popleft()
+rightmost = dq.pop()
+
+# Min-heap: push and pop take O(log n).
+heap = [7, 2, 5]
+heapq.heapify(heap)
+heapq.heappush(heap, 1)
+smallest = heapq.heappop(heap)
+~~~
+
 ## 10.3. Monotonic stack
 
 Mỗi phần tử vào/ra stack tối đa một lần, do đó O(n). Dùng next greater/smaller, histogram lớn nhất, contribution counting.
@@ -1222,6 +1273,72 @@ class Fenwick:
 ## 10.6. Segment Tree
 
 Truy vấn đoạn và cập nhật điểm trong `O(log n)`. Phép gộp phải có tính kết hợp (associative operation), ví dụ sum/min/max/gcd.
+
+
+~~~python
+class LazySegmentTree:
+    def __init__(self, values):
+        self.n = len(values)
+        self.tree = [0] * max(1, 4 * self.n)
+        self.lazy = [0] * max(1, 4 * self.n)
+        if self.n:
+            self._build(1, 0, self.n, values)
+
+    def _build(self, v, l, r, a):
+        if r - l == 1:
+            self.tree[v] = a[l]
+            return
+        m = (l + r) // 2
+        self._build(v * 2, l, m, a)
+        self._build(v * 2 + 1, m, r, a)
+        self.tree[v] = self.tree[v * 2] + self.tree[v * 2 + 1]
+
+    def _apply(self, v, l, r, x):
+        self.tree[v] += (r - l) * x
+        self.lazy[v] += x
+
+    def _push(self, v, l, r):
+        if self.lazy[v] and r - l > 1:
+            m = (l + r) // 2
+            self._apply(v * 2, l, m, self.lazy[v])
+            self._apply(v * 2 + 1, m, r, self.lazy[v])
+            self.lazy[v] = 0
+
+    def add(self, ql, qr, x):
+        if not (0 <= ql <= qr <= self.n):
+            raise IndexError("invalid range")
+        if ql < qr:
+            self._add(1, 0, self.n, ql, qr, x)
+
+    def _add(self, v, l, r, ql, qr, x):
+        if ql <= l and r <= qr:
+            self._apply(v, l, r, x)
+            return
+        self._push(v, l, r)
+        m = (l + r) // 2
+        if ql < m:
+            self._add(v * 2, l, m, ql, qr, x)
+        if m < qr:
+            self._add(v * 2 + 1, m, r, ql, qr, x)
+        self.tree[v] = self.tree[v * 2] + self.tree[v * 2 + 1]
+
+    def sum(self, ql, qr):
+        if not (0 <= ql <= qr <= self.n):
+            raise IndexError("invalid range")
+        return self._sum(1, 0, self.n, ql, qr) if ql < qr else 0
+
+    def _sum(self, v, l, r, ql, qr):
+        if ql <= l and r <= qr:
+            return self.tree[v]
+        self._push(v, l, r)
+        m = (l + r) // 2
+        ans = 0
+        if ql < m:
+            ans += self._sum(v * 2, l, m, ql, qr)
+        if m < qr:
+            ans += self._sum(v * 2 + 1, m, r, ql, qr)
+        return ans
+~~~
 
 ## 10.7. Lazy Propagation
 
@@ -3636,6 +3753,27 @@ def longest_window_sum_at_most_k(a, k):
 
 Use a sliding window for contiguous subarrays when the window can be expanded or contracted while maintaining the required condition. For sums with non-negative elements, the window condition is monotonic. With negative values, prefix sums combined with a hash map or monotonic deque are often needed.
 
+
+~~~python
+from collections import deque
+
+
+def sliding_window_minimum(a, k):
+    if not 1 <= k <= len(a):
+        raise ValueError("k must be between 1 and len(a)")
+    dq = deque()
+    result = []
+    for i, value in enumerate(a):
+        while dq and dq[0] <= i - k:
+            dq.popleft()
+        while dq and a[dq[-1]] >= value:
+            dq.pop()
+        dq.append(i)
+        if i >= k - 1:
+            result.append(a[dq[0]])
+    return result
+~~~
+
 ## 4.8. Meet in the middle
 
 For `N` around 40, split the array into two halves, enumerate subset sums (`2^(N/2)`), and combine them using binary search or two pointers. This bridges full brute force and sum-indexed DP.
@@ -4143,6 +4281,36 @@ def sliding_window_minimum(a, k):
 
 Python's `heapq` is a min-heap. Applications include Dijkstra, scheduling, k smallest/largest elements, and Huffman coding.
 
+
+~~~python
+from collections import deque
+import heapq
+
+# Stack: append / pop at the end, amortized O(1).
+stack = []
+stack.append(10)
+stack.append(20)
+top = stack.pop()
+
+# Queue: append at the right, pop from the left, O(1).
+queue = deque([1, 2])
+queue.append(3)
+first = queue.popleft()
+
+# Deque: efficient operations at both ends.
+dq = deque([2, 3])
+dq.appendleft(1)
+dq.append(4)
+leftmost = dq.popleft()
+rightmost = dq.pop()
+
+# Min-heap: push and pop take O(log n).
+heap = [7, 2, 5]
+heapq.heapify(heap)
+heapq.heappush(heap, 1)
+smallest = heapq.heappop(heap)
+~~~
+
 ## 10.3. Monotonic stack
 
 Each element enters and leaves the stack at most once, giving O(n) total time. Applications include next greater/smaller element, largest histogram rectangle, and contribution counting.
@@ -4218,6 +4386,72 @@ class Fenwick:
 ## 10.6. Segment Tree
 
 Supports range queries and point updates in `O(log n)`. The merge operation must be associative, such as sum, min, max, or gcd.
+
+
+~~~python
+class LazySegmentTree:
+    def __init__(self, values):
+        self.n = len(values)
+        self.tree = [0] * max(1, 4 * self.n)
+        self.lazy = [0] * max(1, 4 * self.n)
+        if self.n:
+            self._build(1, 0, self.n, values)
+
+    def _build(self, v, l, r, a):
+        if r - l == 1:
+            self.tree[v] = a[l]
+            return
+        m = (l + r) // 2
+        self._build(v * 2, l, m, a)
+        self._build(v * 2 + 1, m, r, a)
+        self.tree[v] = self.tree[v * 2] + self.tree[v * 2 + 1]
+
+    def _apply(self, v, l, r, x):
+        self.tree[v] += (r - l) * x
+        self.lazy[v] += x
+
+    def _push(self, v, l, r):
+        if self.lazy[v] and r - l > 1:
+            m = (l + r) // 2
+            self._apply(v * 2, l, m, self.lazy[v])
+            self._apply(v * 2 + 1, m, r, self.lazy[v])
+            self.lazy[v] = 0
+
+    def add(self, ql, qr, x):
+        if not (0 <= ql <= qr <= self.n):
+            raise IndexError("invalid range")
+        if ql < qr:
+            self._add(1, 0, self.n, ql, qr, x)
+
+    def _add(self, v, l, r, ql, qr, x):
+        if ql <= l and r <= qr:
+            self._apply(v, l, r, x)
+            return
+        self._push(v, l, r)
+        m = (l + r) // 2
+        if ql < m:
+            self._add(v * 2, l, m, ql, qr, x)
+        if m < qr:
+            self._add(v * 2 + 1, m, r, ql, qr, x)
+        self.tree[v] = self.tree[v * 2] + self.tree[v * 2 + 1]
+
+    def sum(self, ql, qr):
+        if not (0 <= ql <= qr <= self.n):
+            raise IndexError("invalid range")
+        return self._sum(1, 0, self.n, ql, qr) if ql < qr else 0
+
+    def _sum(self, v, l, r, ql, qr):
+        if ql <= l and r <= qr:
+            return self.tree[v]
+        self._push(v, l, r)
+        m = (l + r) // 2
+        ans = 0
+        if ql < m:
+            ans += self._sum(v * 2, l, m, ql, qr)
+        if m < qr:
+            ans += self._sum(v * 2 + 1, m, r, ql, qr)
+        return ans
+~~~
 
 ## 10.7. Lazy Propagation
 
@@ -5040,6 +5274,61 @@ class TreeLCA:
 ## 12.2. Binary lifting and LCA
 
 Precompute `up[k][v]`, the ancestor of v at distance `2^k`. LCA queries take `O(log n)` after `O(n log n)` preprocessing.
+
+
+~~~python
+class TreeLCA:
+    def __init__(self, graph, root=0):
+        n = len(graph)
+        self.depth = [0] * n
+        self.tin = [0] * n
+        self.tout = [0] * n
+        self.order = []
+        parent = [-1] * n
+        parent[root] = root
+        timer = 0
+        stack = [(root, 0)]
+        self.tin[root] = timer
+        self.order.append(root)
+        timer += 1
+
+        while stack:
+            v, i = stack[-1]
+            if i < len(graph[v]):
+                to = graph[v][i]
+                stack[-1] = (v, i + 1)
+                if to == parent[v]:
+                    continue
+                parent[to] = v
+                self.depth[to] = self.depth[v] + 1
+                self.tin[to] = timer
+                self.order.append(to)
+                timer += 1
+                stack.append((to, 0))
+            else:
+                self.tout[v] = timer
+                stack.pop()
+
+        self.log = max(1, n.bit_length())
+        self.up = [parent]
+        for _ in range(1, self.log):
+            prev = self.up[-1]
+            self.up.append([prev[prev[v]] for v in range(n)])
+
+    def lca(self, a, b):
+        if self.depth[a] < self.depth[b]:
+            a, b = b, a
+        diff = self.depth[a] - self.depth[b]
+        for k in range(self.log):
+            if diff >> k & 1:
+                a = self.up[k][a]
+        if a == b:
+            return a
+        for k in range(self.log - 1, -1, -1):
+            if self.up[k][a] != self.up[k][b]:
+                a, b = self.up[k][a], self.up[k][b]
+        return self.up[0][a]
+~~~
 
 ## 12.3. Euler Tour
 
