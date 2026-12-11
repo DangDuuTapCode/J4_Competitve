@@ -131,6 +131,9 @@ from math import gcd, lcm, isqrt
 
 # 2. Toán học và xử lý chữ số
 
+
+**Dùng để giải quyết:** các bài có input lớn hoặc giới hạn thời gian/bộ nhớ chặt. Đây là cách giảm overhead triển khai, không thay thế việc chọn thuật toán đúng.
+
 ## 2.1. Chữ số cuối, bỏ chữ số cuối
 
 ```python
@@ -830,6 +833,9 @@ Một lựa chọn trông có vẻ tốt chưa đủ. Hãy tìm:
 
 # 7. Binary search nâng cao và parametric search
 
+
+**Dùng để giải quyết:** bài toán tối ưu có thể xây dựng nghiệm bằng các quyết định cục bộ, như chọn lịch không giao nhau, dựng MST hoặc mã hóa Huffman. Chỉ dùng greedy sau khi chứng minh được exchange argument, cut property hoặc cấu trúc matroid; xem code ở mục 6.1 và 11.12.
+
 ## 7.1. First true
 
 ```python
@@ -919,6 +925,21 @@ def sqrt_binary_search(target, iterations=100):
 ## 8.1. Thiết kế trạng thái
 
 Một trạng thái phải trả lời một câu hỏi chính xác. Ví dụ `dp[i]` có thể là đáp án tối ưu trên prefix kết thúc ở i, nhưng phải định nghĩa rõ.
+
+
+~~~python
+# dp[s] is the minimum number of coins needed to make sum s.
+def min_coins(coins, target):
+    inf = target + 1
+    dp = [inf] * (target + 1)
+    dp[0] = 0
+    for total in range(1, target + 1):
+        for coin in coins:
+            if coin <= total:
+                dp[total] = min(dp[total], dp[total - coin] + 1)
+    return -1 if dp[target] == inf else dp[target]
+~~~
+
 
 ## 8.2. 0/1 Knapsack
 
@@ -1113,6 +1134,181 @@ def count_no_consecutive_ones`x`:
 Không áp dụng tối ưu DP chỉ vì công thức trông giống. Phải xác minh điều kiện toán học.
 
 ---
+
+
+~~~python
+# D&C DP: prev[k] + cost(k, j), assuming optimal split points are monotone.
+def compute_layer_dnc(prev, n, cost, inf=float("inf")):
+    cur = [inf] * (n + 1)
+    def solve(left, right, opt_left, opt_right):
+        if left > right:
+            return
+        mid = (left + right) // 2
+        best, best_k = inf, -1
+        for k in range(opt_left, min(mid - 1, opt_right) + 1):
+            value = prev[k] + cost(k, mid)
+            if value < best:
+                best, best_k = value, k
+        cur[mid] = best
+        if best_k != -1:
+            solve(left, mid - 1, opt_left, best_k)
+            solve(mid + 1, right, best_k, opt_right)
+    solve(1, n, 0, n - 1)
+    return cur
+
+
+# Knuth optimization: minimum cost to merge adjacent non-negative weights.
+def knuth_optimal_merge(weights):
+    n = len(weights)
+    if n <= 1:
+        return 0
+    pref = [0]
+    for w in weights:
+        pref.append(pref[-1] + w)
+    dp = [[0] * n for _ in range(n)]
+    opt = [[0] * n for _ in range(n)]
+    for i in range(n):
+        opt[i][i] = i
+    for length in range(2, n + 1):
+        for l in range(n - length + 1):
+            r = l + length - 1
+            lo, hi = opt[l][r - 1], min(r - 1, opt[l + 1][r])
+            total = pref[r + 1] - pref[l]
+            best, best_k = float("inf"), lo
+            for k in range(lo, hi + 1):
+                v = dp[l][k] + dp[k + 1][r] + total
+                if v < best:
+                    best, best_k = v, k
+            dp[l][r], opt[l][r] = best, best_k
+    return dp[0][n - 1]
+
+
+# Monotone CHT for min queries: add slopes decreasing, query x increasing.
+from collections import deque
+class MonotoneMinHull:
+    def __init__(self):
+        self.lines = deque()
+    @staticmethod
+    def val(line, x):
+        return line[0] * x + line[1]
+    def add(self, m, b):
+        if self.lines and self.lines[-1][0] == m:
+            if self.lines[-1][1] <= b:
+                return
+            self.lines.pop()
+        while len(self.lines) >= 2:
+            m1, b1 = self.lines[-2]
+            m2, b2 = self.lines[-1]
+            if (b2 - b1) * (m2 - m) >= (b - b2) * (m1 - m2):
+                self.lines.pop()
+            else:
+                break
+        self.lines.append((m, b))
+    def query(self, x):
+        if not self.lines:
+            raise ValueError("empty hull")
+        while len(self.lines) > 1 and self.val(self.lines[1], x) <= self.val(self.lines[0], x):
+            self.lines.popleft()
+        return self.val(self.lines[0], x)
+
+
+# Li Chao tree: arbitrary line insertion and query order on declared x values.
+class LiChaoMin:
+    def __init__(self, xs):
+        self.xs = sorted(set(xs))
+        self.n = len(self.xs)
+        self.tree = [None] * max(1, 4 * self.n)
+    def value(self, line, i):
+        return line[0] * self.xs[i] + line[1]
+    def add_line(self, m, b):
+        if self.n:
+            self._add((m, b), 1, 0, self.n - 1)
+    def _add(self, line, node, l, r):
+        if self.tree[node] is None:
+            self.tree[node] = line
+            return
+        mid = (l + r) // 2
+        if self.value(line, mid) < self.value(self.tree[node], mid):
+            self.tree[node], line = line, self.tree[node]
+        if l == r:
+            return
+        if self.value(line, l) < self.value(self.tree[node], l):
+            self._add(line, node * 2, l, mid)
+        elif self.value(line, r) < self.value(self.tree[node], r):
+            self._add(line, node * 2 + 1, mid + 1, r)
+    def query(self, x):
+        from bisect import bisect_left
+        i = bisect_left(self.xs, x)
+        if i == self.n or self.xs[i] != x:
+            raise ValueError("x is outside the declared coordinate set")
+        node, l, r, ans = 1, 0, self.n - 1, float("inf")
+        while l <= r:
+            line = self.tree[node]
+            if line is not None:
+                ans = min(ans, self.value(line, i))
+            if l == r:
+                break
+            mid = (l + r) // 2
+            if i <= mid:
+                node, r = node * 2, mid
+            else:
+                node, l = node * 2 + 1, mid + 1
+        return ans
+
+
+# Sliding-window DP: dp[i] = cost[i-1] + min(dp[j]) for i-W <= j < i.
+def sliding_window_min_dp(cost, window):
+    from collections import deque
+    if window <= 0:
+        raise ValueError("window must be positive")
+    dp = [float("inf")] * (len(cost) + 1)
+    dp[0] = 0
+    q = deque([0])
+    for i in range(1, len(dp)):
+        while q and q[0] < i - window:
+            q.popleft()
+        dp[i] = dp[q[0]] + cost[i - 1]
+        while q and dp[q[-1]] >= dp[i]:
+            q.pop()
+        q.append(i)
+    return dp[-1]
+
+
+# SMAWK row minima for a totally monotone matrix.
+def smawk_row_minima(rows, cols, value):
+    if not rows:
+        return {}
+    reduced = []
+    for col in cols:
+        while reduced and value(rows[len(reduced) - 1], col) < value(rows[len(reduced) - 1], reduced[-1]):
+            reduced.pop()
+        if len(reduced) < len(rows):
+            reduced.append(col)
+    ans = smawk_row_minima(rows[1::2], reduced, value)
+    pos = {col: i for i, col in enumerate(reduced)}
+    for i in range(0, len(rows), 2):
+        row = rows[i]
+        lo = 0 if i == 0 else pos[ans[rows[i - 1]]]
+        hi = len(reduced) - 1 if i + 1 == len(rows) else pos[ans[rows[i + 1]]]
+        best = reduced[lo]
+        for j in range(lo + 1, hi + 1):
+            if value(row, reduced[j]) < value(row, best):
+                best = reduced[j]
+        ans[row] = best
+    return ans
+
+
+# Bitset subset sum; values and target must be non-negative integers.
+def subset_sum_bitset(values, target):
+    bits = 1
+    mask = (1 << (target + 1)) - 1
+    for x in values:
+        if x < 0:
+            raise ValueError("values must be non-negative")
+        bits = (bits | (bits << x)) & mask
+    return bool((bits >> target) & 1)
+~~~
+
 
 # 9. Bitmask và bitwise
 
@@ -2666,13 +2862,52 @@ def convex_diameter_squared(hull):
 
 ## 13.9. Sweep line và geometry nâng cao
 
-- Bentley–Ottmann: giao cắt đoạn thẳng.
-- Line/circle intersection.
-- Half-plane intersection.
-- Voronoi diagram / Delaunay triangulation.
-- Minkowski sum.
-- Separating Axis Theorem cho đa giác lồi.
-- Spatial hashing / R-tree để lọc cặp đối tượng gần nhau.
+- Bentley–Ottmann: tìm toàn bộ giao điểm của nhiều đoạn thẳng trong mặt phẳng.
+- Line/circle intersection: xác định giao điểm giữa đường thẳng/đoạn thẳng và đường tròn để giải bài toán va chạm, tiếp xúc.
+- Half-plane intersection: tìm miền lồi thỏa đồng thời nhiều bất đẳng thức tuyến tính.
+- Voronoi diagram / Delaunay triangulation: truy vấn điểm gần nhất, phân vùng theo điểm đại diện và dựng tam giác lân cận.
+- Minkowski sum: tính miền vị trí tương đối/va chạm của hai vật thể, thường dùng trong bài toán robot motion.
+- Separating Axis Theorem: kiểm tra hai đa giác lồi có giao nhau hay không.
+- Spatial hashing / R-tree: lọc nhanh các cặp đối tượng có khả năng ở gần hoặc va chạm trong dữ liệu không gian lớn.
+
+
+~~~python
+# Separating Axis Theorem for two convex polygons.
+def convex_polygons_intersect(a, b):
+    def separated(source, other):
+        for i, p in enumerate(source):
+            q = source[(i + 1) % len(source)]
+            ax, ay = -(q[1] - p[1]), q[0] - p[0]
+            x = [px * ax + py * ay for px, py in source]
+            y = [px * ax + py * ay for px, py in other]
+            if max(x) < min(y) or max(y) < min(x):
+                return True
+        return False
+    if not a or not b:
+        return False
+    return not separated(a, b) and not separated(b, a)
+
+
+# Infinite line through p and q intersecting a circle.
+def line_circle_intersections(p, q, center, radius):
+    dx, dy = q[0] - p[0], q[1] - p[1]
+    length2 = dx * dx + dy * dy
+    if length2 == 0:
+        raise ValueError("p and q must be distinct")
+    t = ((center[0] - p[0]) * dx + (center[1] - p[1]) * dy) / length2
+    foot = (p[0] + t * dx, p[1] + t * dy)
+    d2 = (center[0] - foot[0]) ** 2 + (center[1] - foot[1]) ** 2
+    rem = radius * radius - d2
+    eps = 1e-12 * max(1.0, radius * radius, d2)
+    if rem < -eps:
+        return []
+    if rem <= eps:
+        return [foot]
+    scale = (rem / length2) ** 0.5
+    return [(foot[0] - scale * dx, foot[1] - scale * dy),
+            (foot[0] + scale * dx, foot[1] + scale * dy)]
+~~~
+
 
 ## 13.10. Sai số số thực
 
@@ -2681,13 +2916,70 @@ def convex_diameter_squared(hull):
 - Không dùng epsilon tùy tiện trong sort comparator vì có thể phá tính nhất quán.
 - Tách predicate hình học (đúng/sai) khỏi phép tính diện tích/khoảng cách.
 
+**Dùng để giải quyết:** bài toán hình học có kết quả không nguyên, như giao điểm đường tròn, khoảng cách, góc và kiểm tra tiếp xúc; mục tiêu là tránh kết luận sai do sai số dấu phẩy động.
+
 ---
+
+
+~~~python
+def almost_equal(a, b, abs_eps=1e-9, rel_eps=1e-12):
+    return abs(a - b) <= max(abs_eps, rel_eps * max(abs(a), abs(b)))
+
+
+def sign_with_tolerance(value, eps=1e-12):
+    if value < -eps:
+        return -1
+    if value > eps:
+        return 1
+    return 0
+~~~
+
 
 # 14. Các thuật toán nâng cao khác
 
 ## 14.1. Divide and Conquer
 
 Giải các phần con độc lập, rồi kết hợp. Ví dụ merge sort, closest pair, divide-and-conquer DP optimization.
+
+
+~~~python
+# Merge sort: recursively sort halves and merge them in linear time.
+def merge_sort(a):
+    if len(a) <= 1:
+        return a[:]
+    mid = len(a) // 2
+    left, right = merge_sort(a[:mid]), merge_sort(a[mid:])
+    out = []
+    i = j = 0
+    while i < len(left) and j < len(right):
+        if left[i] <= right[j]:
+            out.append(left[i]); i += 1
+        else:
+            out.append(right[j]); j += 1
+    out.extend(left[i:])
+    out.extend(right[j:])
+    return out
+~~~
+
+
+# Merge sort: recursively sort halves and merge them in linear time.
+def merge_sort(a):
+    if len(a) <= 1:
+        return a[:]
+    mid = len(a) // 2
+    left, right = merge_sort(a[:mid]), merge_sort(a[mid:])
+    out = []
+    i = j = 0
+    while i < len(left) and j < len(right):
+        if left[i] <= right[j]:
+            out.append(left[i]); i += 1
+        else:
+            out.append(right[j]); j += 1
+    out.extend(left[i:])
+    out.extend(right[j:])
+    return out
+~~~
+
 
 ## 14.2. Mo's Algorithm
 
@@ -2748,6 +3040,68 @@ def mo_distinct_count(a, queries):
 ## 14.3. Offline queries
 
 Đọc toàn bộ truy vấn, sắp xếp theo một thứ tự thuận lợi rồi trả lời cùng một lượt. Ví dụ sweep line, DSU offline, parallel binary search.
+
+
+~~~python
+# For each (X, L, R), count points (x, y) with x <= X and L <= y <= R.
+from bisect import bisect_left, bisect_right
+
+def offline_rectangle_counts(points, queries):
+    ys = sorted({y for _, y in points})
+    bit = [0] * (len(ys) + 1)
+    def add(i):
+        i += 1
+        while i < len(bit):
+            bit[i] += 1
+            i += i & -i
+    def prefix(end):
+        total = 0
+        while end:
+            total += bit[end]
+            end -= end & -end
+        return total
+
+    points = sorted(points)
+    ordered = sorted(enumerate(queries), key=lambda z: z[1][0])
+    ans, p = [0] * len(queries), 0
+    for qi, (x_limit, low_y, high_y) in ordered:
+        while p < len(points) and points[p][0] <= x_limit:
+            add(bisect_left(ys, points[p][1]))
+            p += 1
+        ans[qi] = prefix(bisect_right(ys, high_y)) - prefix(bisect_left(ys, low_y))
+    return ans
+~~~
+
+
+# For each (X, L, R), count points (x, y) with x <= X and L <= y <= R.
+from bisect import bisect_left, bisect_right
+
+def offline_rectangle_counts(points, queries):
+    ys = sorted({y for _, y in points})
+    bit = [0] * (len(ys) + 1)
+    def add(i):
+        i += 1
+        while i < len(bit):
+            bit[i] += 1
+            i += i & -i
+    def prefix(end):
+        total = 0
+        while end:
+            total += bit[end]
+            end -= end & -end
+        return total
+
+    points = sorted(points)
+    ordered = sorted(enumerate(queries), key=lambda z: z[1][0])
+    ans, p = [0] * len(queries), 0
+    for qi, (x_limit, low_y, high_y) in ordered:
+        while p < len(points) and points[p][0] <= x_limit:
+            add(bisect_left(ys, points[p][1]))
+            p += 1
+        ans[qi] = prefix(bisect_right(ys, high_y)) - prefix(bisect_left(ys, low_y))
+    return ans
+~~~
+
 
 ## 14.4. Parallel Binary Search
 
@@ -2881,16 +3235,59 @@ def grundy_numbers(max_n, moves):
 
 ## 14.8. String/graph/geometry data structures
 
-- Suffix automaton/tree.
-- Link-Cut Tree cho dynamic forest.
-- Euler Tour Tree.
-- Persistent segment tree.
-- Wavelet tree/matrix.
-- K-d tree.
-- Li Chao tree.
-- Treap và implicit treap.
+- Suffix automaton/tree: truy vấn substring, số substring phân biệt, hoặc cấu trúc xuất hiện của chuỗi.
+- Link-Cut Tree: cập nhật cạnh và truy vấn đường đi trên dynamic forest.
+- Euler Tour Tree: duy trì liên thông và truy vấn thành phần trong dynamic forest.
+- Persistent segment tree: giữ nhiều phiên bản mảng/cây và truy vấn lịch sử, ví dụ k-th smallest trong đoạn.
+- Wavelet tree/matrix: range k-th, đếm số phần tử nhỏ hơn một ngưỡng và truy vấn tần suất trong đoạn.
+- K-d tree: truy vấn láng giềng gần nhất/range search trong không gian nhiều chiều.
+- Li Chao tree: duy trì tập đường thẳng để truy vấn min/max tại một tọa độ.
+- Treap và implicit treap: ordered set hoặc chuỗi động hỗ trợ split/merge, chèn/xóa và đảo đoạn.
 
 ---
+
+
+~~~python
+# Persistent segment tree: k-th smallest in values[l:r], where r is exclusive.
+from bisect import bisect_left
+
+class PersistentKth:
+    def __init__(self, values):
+        self.values = sorted(set(values))
+        self.left, self.right, self.count = [0], [0], [0]
+        self.roots = [0]
+        for value in values:
+            rank = bisect_left(self.values, value)
+            self.roots.append(self._update(self.roots[-1], 0, len(self.values) - 1, rank))
+
+    def _update(self, old, lo, hi, pos):
+        node = len(self.count)
+        self.left.append(self.left[old])
+        self.right.append(self.right[old])
+        self.count.append(self.count[old] + 1)
+        if lo < hi:
+            mid = (lo + hi) // 2
+            if pos <= mid:
+                self.left[node] = self._update(self.left[old], lo, mid, pos)
+            else:
+                self.right[node] = self._update(self.right[old], mid + 1, hi, pos)
+        return node
+
+    def kth(self, l, r, k):
+        if not (0 <= l < r <= len(self.roots) - 1 and 1 <= k <= r - l):
+            raise ValueError("invalid range or k")
+        a, b, lo, hi = self.roots[l], self.roots[r], 0, len(self.values) - 1
+        while lo < hi:
+            mid = (lo + hi) // 2
+            count_left = self.count[self.left[b]] - self.count[self.left[a]]
+            if k <= count_left:
+                a, b, hi = self.left[a], self.left[b], mid
+            else:
+                k -= count_left
+                a, b, lo = self.right[a], self.right[b], mid + 1
+        return self.values[lo]
+~~~
+
 
 # 15. Bài đã từng học/trao đổi và bài biên soạn mới
 
@@ -3338,6 +3735,9 @@ from math import gcd, lcm, isqrt
 ---
 
 # 2. Mathematics and Digit Processing
+
+
+**Use case:** large-input problems or problems with tight time and memory limits. These techniques reduce implementation overhead; they do not replace choosing the right algorithm.
 
 ## 2.1. Last digit and removing the last digit
 
@@ -4040,6 +4440,9 @@ A locally attractive choice is not automatically correct. Look for:
 
 # 7. Advanced Binary Search and Parametric Search
 
+
+**Use case:** optimization problems built from local decisions, such as interval scheduling, minimum spanning trees, and Huffman coding. Use greedy only after proving an exchange argument, cut property, or matroid structure; see Sections 6.1 and 11.12 for implementations.
+
 ## 7.1. First true
 
 ```python
@@ -4129,6 +4532,21 @@ def sqrt_binary_search(target, iterations=100):
 ## 8.1. Define states precisely
 
 A state must answer a precise question. For example, `dp[i]` may represent the optimal answer for a prefix ending at `i`, but its meaning must be stated explicitly.
+
+
+~~~python
+# dp[s] is the minimum number of coins needed to make sum s.
+def min_coins(coins, target):
+    inf = target + 1
+    dp = [inf] * (target + 1)
+    dp[0] = 0
+    for total in range(1, target + 1):
+        for coin in coins:
+            if coin <= total:
+                dp[total] = min(dp[total], dp[total - coin] + 1)
+    return -1 if dp[target] == inf else dp[target]
+~~~
+
 
 ## 8.2. 0/1 Knapsack
 
@@ -4323,6 +4741,181 @@ def count_no_consecutive_ones`x`:
 Do not apply an optimization merely because the recurrence looks familiar. Verify its mathematical assumptions.
 
 ---
+
+
+~~~python
+# D&C DP: prev[k] + cost(k, j), assuming optimal split points are monotone.
+def compute_layer_dnc(prev, n, cost, inf=float("inf")):
+    cur = [inf] * (n + 1)
+    def solve(left, right, opt_left, opt_right):
+        if left > right:
+            return
+        mid = (left + right) // 2
+        best, best_k = inf, -1
+        for k in range(opt_left, min(mid - 1, opt_right) + 1):
+            value = prev[k] + cost(k, mid)
+            if value < best:
+                best, best_k = value, k
+        cur[mid] = best
+        if best_k != -1:
+            solve(left, mid - 1, opt_left, best_k)
+            solve(mid + 1, right, best_k, opt_right)
+    solve(1, n, 0, n - 1)
+    return cur
+
+
+# Knuth optimization: minimum cost to merge adjacent non-negative weights.
+def knuth_optimal_merge(weights):
+    n = len(weights)
+    if n <= 1:
+        return 0
+    pref = [0]
+    for w in weights:
+        pref.append(pref[-1] + w)
+    dp = [[0] * n for _ in range(n)]
+    opt = [[0] * n for _ in range(n)]
+    for i in range(n):
+        opt[i][i] = i
+    for length in range(2, n + 1):
+        for l in range(n - length + 1):
+            r = l + length - 1
+            lo, hi = opt[l][r - 1], min(r - 1, opt[l + 1][r])
+            total = pref[r + 1] - pref[l]
+            best, best_k = float("inf"), lo
+            for k in range(lo, hi + 1):
+                v = dp[l][k] + dp[k + 1][r] + total
+                if v < best:
+                    best, best_k = v, k
+            dp[l][r], opt[l][r] = best, best_k
+    return dp[0][n - 1]
+
+
+# Monotone CHT for min queries: add slopes decreasing, query x increasing.
+from collections import deque
+class MonotoneMinHull:
+    def __init__(self):
+        self.lines = deque()
+    @staticmethod
+    def val(line, x):
+        return line[0] * x + line[1]
+    def add(self, m, b):
+        if self.lines and self.lines[-1][0] == m:
+            if self.lines[-1][1] <= b:
+                return
+            self.lines.pop()
+        while len(self.lines) >= 2:
+            m1, b1 = self.lines[-2]
+            m2, b2 = self.lines[-1]
+            if (b2 - b1) * (m2 - m) >= (b - b2) * (m1 - m2):
+                self.lines.pop()
+            else:
+                break
+        self.lines.append((m, b))
+    def query(self, x):
+        if not self.lines:
+            raise ValueError("empty hull")
+        while len(self.lines) > 1 and self.val(self.lines[1], x) <= self.val(self.lines[0], x):
+            self.lines.popleft()
+        return self.val(self.lines[0], x)
+
+
+# Li Chao tree: arbitrary line insertion and query order on declared x values.
+class LiChaoMin:
+    def __init__(self, xs):
+        self.xs = sorted(set(xs))
+        self.n = len(self.xs)
+        self.tree = [None] * max(1, 4 * self.n)
+    def value(self, line, i):
+        return line[0] * self.xs[i] + line[1]
+    def add_line(self, m, b):
+        if self.n:
+            self._add((m, b), 1, 0, self.n - 1)
+    def _add(self, line, node, l, r):
+        if self.tree[node] is None:
+            self.tree[node] = line
+            return
+        mid = (l + r) // 2
+        if self.value(line, mid) < self.value(self.tree[node], mid):
+            self.tree[node], line = line, self.tree[node]
+        if l == r:
+            return
+        if self.value(line, l) < self.value(self.tree[node], l):
+            self._add(line, node * 2, l, mid)
+        elif self.value(line, r) < self.value(self.tree[node], r):
+            self._add(line, node * 2 + 1, mid + 1, r)
+    def query(self, x):
+        from bisect import bisect_left
+        i = bisect_left(self.xs, x)
+        if i == self.n or self.xs[i] != x:
+            raise ValueError("x is outside the declared coordinate set")
+        node, l, r, ans = 1, 0, self.n - 1, float("inf")
+        while l <= r:
+            line = self.tree[node]
+            if line is not None:
+                ans = min(ans, self.value(line, i))
+            if l == r:
+                break
+            mid = (l + r) // 2
+            if i <= mid:
+                node, r = node * 2, mid
+            else:
+                node, l = node * 2 + 1, mid + 1
+        return ans
+
+
+# Sliding-window DP: dp[i] = cost[i-1] + min(dp[j]) for i-W <= j < i.
+def sliding_window_min_dp(cost, window):
+    from collections import deque
+    if window <= 0:
+        raise ValueError("window must be positive")
+    dp = [float("inf")] * (len(cost) + 1)
+    dp[0] = 0
+    q = deque([0])
+    for i in range(1, len(dp)):
+        while q and q[0] < i - window:
+            q.popleft()
+        dp[i] = dp[q[0]] + cost[i - 1]
+        while q and dp[q[-1]] >= dp[i]:
+            q.pop()
+        q.append(i)
+    return dp[-1]
+
+
+# SMAWK row minima for a totally monotone matrix.
+def smawk_row_minima(rows, cols, value):
+    if not rows:
+        return {}
+    reduced = []
+    for col in cols:
+        while reduced and value(rows[len(reduced) - 1], col) < value(rows[len(reduced) - 1], reduced[-1]):
+            reduced.pop()
+        if len(reduced) < len(rows):
+            reduced.append(col)
+    ans = smawk_row_minima(rows[1::2], reduced, value)
+    pos = {col: i for i, col in enumerate(reduced)}
+    for i in range(0, len(rows), 2):
+        row = rows[i]
+        lo = 0 if i == 0 else pos[ans[rows[i - 1]]]
+        hi = len(reduced) - 1 if i + 1 == len(rows) else pos[ans[rows[i + 1]]]
+        best = reduced[lo]
+        for j in range(lo + 1, hi + 1):
+            if value(row, reduced[j]) < value(row, best):
+                best = reduced[j]
+        ans[row] = best
+    return ans
+
+
+# Bitset subset sum; values and target must be non-negative integers.
+def subset_sum_bitset(values, target):
+    bits = 1
+    mask = (1 << (target + 1)) - 1
+    for x in values:
+        if x < 0:
+            raise ValueError("values must be non-negative")
+        bits = (bits | (bits << x)) & mask
+    return bool((bits >> target) & 1)
+~~~
+
 
 # 9. Bitmasks and Bitwise Operations
 
@@ -5926,13 +6519,52 @@ def convex_diameter_squared(hull):
 
 ## 13.9. Sweep-line and advanced geometry
 
-- Bentley–Ottmann segment intersection.
-- Line-circle and circle-circle intersection.
-- Half-plane intersection.
-- Voronoi diagrams and Delaunay triangulation.
-- Minkowski sums.
-- Separating Axis Theorem for convex polygons.
-- Spatial hashing and R-trees for filtering nearby objects.
+- Bentley–Ottmann segment intersection: report all intersections among a set of line segments.
+- Line-circle and circle-circle intersection: compute geometric contact points for collision and tangency problems.
+- Half-plane intersection: find the convex region satisfying a set of linear inequalities.
+- Voronoi diagrams and Delaunay triangulation: nearest-site queries, spatial partitioning, and proximity graphs.
+- Minkowski sums: compute configuration-space obstacles and relative-position regions.
+- Separating Axis Theorem: test whether two convex polygons overlap.
+- Spatial hashing and R-trees: filter nearby object pairs efficiently in large spatial datasets.
+
+
+~~~python
+# Separating Axis Theorem for two convex polygons.
+def convex_polygons_intersect(a, b):
+    def separated(source, other):
+        for i, p in enumerate(source):
+            q = source[(i + 1) % len(source)]
+            ax, ay = -(q[1] - p[1]), q[0] - p[0]
+            x = [px * ax + py * ay for px, py in source]
+            y = [px * ax + py * ay for px, py in other]
+            if max(x) < min(y) or max(y) < min(x):
+                return True
+        return False
+    if not a or not b:
+        return False
+    return not separated(a, b) and not separated(b, a)
+
+
+# Infinite line through p and q intersecting a circle.
+def line_circle_intersections(p, q, center, radius):
+    dx, dy = q[0] - p[0], q[1] - p[1]
+    length2 = dx * dx + dy * dy
+    if length2 == 0:
+        raise ValueError("p and q must be distinct")
+    t = ((center[0] - p[0]) * dx + (center[1] - p[1]) * dy) / length2
+    foot = (p[0] + t * dx, p[1] + t * dy)
+    d2 = (center[0] - foot[0]) ** 2 + (center[1] - foot[1]) ** 2
+    rem = radius * radius - d2
+    eps = 1e-12 * max(1.0, radius * radius, d2)
+    if rem < -eps:
+        return []
+    if rem <= eps:
+        return [foot]
+    scale = (rem / length2) ** 0.5
+    return [(foot[0] - scale * dx, foot[1] - scale * dy),
+            (foot[0] + scale * dx, foot[1] + scale * dy)]
+~~~
+
 
 ## 13.10. Floating-point robustness
 
@@ -5941,13 +6573,53 @@ def convex_diameter_squared(hull):
 - Do not use an arbitrary epsilon in a sorting comparator if it can violate comparator consistency.
 - Separate geometric predicates from numerical measurements such as area and distance.
 
+**Use case:** computational-geometry problems with non-integer results, such as circle intersections, distances, angles, and tangency tests; the goal is to avoid incorrect decisions caused by floating-point error.
+
 ---
+
+
+~~~python
+def almost_equal(a, b, abs_eps=1e-9, rel_eps=1e-12):
+    return abs(a - b) <= max(abs_eps, rel_eps * max(abs(a), abs(b)))
+
+
+def sign_with_tolerance(value, eps=1e-12):
+    if value < -eps:
+        return -1
+    if value > eps:
+        return 1
+    return 0
+~~~
+
 
 # 14. Additional Advanced Techniques
 
 ## 14.1. Divide and Conquer
 
 Solve independent subproblems and combine their results. Examples include merge sort, closest pair of points, and divide-and-conquer DP optimization.
+
+**Use case:** problems that can be split into smaller subproblems and combined, such as sorting, inversion counting, closest-pair geometry, and certain DP optimizations.
+
+
+~~~python
+# Merge sort: recursively sort halves and merge them in linear time.
+def merge_sort(a):
+    if len(a) <= 1:
+        return a[:]
+    mid = len(a) // 2
+    left, right = merge_sort(a[:mid]), merge_sort(a[mid:])
+    out = []
+    i = j = 0
+    while i < len(left) and j < len(right):
+        if left[i] <= right[j]:
+            out.append(left[i]); i += 1
+        else:
+            out.append(right[j]); j += 1
+    out.extend(left[i:])
+    out.extend(right[j:])
+    return out
+~~~
+
 
 ## 14.2. Mo's Algorithm
 
@@ -6008,6 +6680,39 @@ def mo_distinct_count(a, queries):
 ## 14.3. Offline queries
 
 Read all queries, reorder them advantageously, and answer them in one pass. Examples include sweep line, offline DSU, and parallel binary search.
+
+**Use case:** batches of known-in-advance queries that can be reordered by coordinate, time, or candidate answer, avoiding independent online processing of every query.
+
+
+~~~python
+# For each (X, L, R), count points (x, y) with x <= X and L <= y <= R.
+from bisect import bisect_left, bisect_right
+
+def offline_rectangle_counts(points, queries):
+    ys = sorted({y for _, y in points})
+    bit = [0] * (len(ys) + 1)
+    def add(i):
+        i += 1
+        while i < len(bit):
+            bit[i] += 1
+            i += i & -i
+    def prefix(end):
+        total = 0
+        while end:
+            total += bit[end]
+            end -= end & -end
+        return total
+    points = sorted(points)
+    ordered = sorted(enumerate(queries), key=lambda z: z[1][0])
+    ans, p = [0] * len(queries), 0
+    for qi, (x_limit, low_y, high_y) in ordered:
+        while p < len(points) and points[p][0] <= x_limit:
+            add(bisect_left(ys, points[p][1]))
+            p += 1
+        ans[qi] = prefix(bisect_right(ys, high_y)) - prefix(bisect_left(ys, low_y))
+    return ans
+~~~
+
 
 ## 14.4. Parallel Binary Search
 
@@ -6141,16 +6846,59 @@ def grundy_numbers(max_n, moves):
 
 ## 14.8. Advanced structures
 
-- Suffix automaton and suffix tree.
-- Link-Cut Tree for dynamic forests.
-- Euler Tour Tree.
-- Persistent segment tree.
-- Wavelet tree/matrix.
-- K-d tree.
-- Li Chao tree.
-- Treap and implicit treap.
+- Suffix automaton/tree: substring queries, distinct-substring counting, and occurrence-related string queries.
+- Link-Cut Tree: edge updates and path queries in a dynamic forest.
+- Euler Tour Tree: connectivity and component queries in a dynamic forest.
+- Persistent segment tree: historical versions and range order statistics such as k-th smallest.
+- Wavelet tree/matrix: range k-th, threshold counting, and frequency queries.
+- K-d tree: nearest-neighbor and orthogonal range queries in multidimensional space.
+- Li Chao tree: maintain lines and answer minimum/maximum-at-x queries.
+- Treap and implicit treap: ordered sets or dynamic sequences with split/merge, insertion/deletion, and range reversal.
 
 ---
+
+
+~~~python
+# Persistent segment tree: k-th smallest in values[l:r], where r is exclusive.
+from bisect import bisect_left
+
+class PersistentKth:
+    def __init__(self, values):
+        self.values = sorted(set(values))
+        self.left, self.right, self.count = [0], [0], [0]
+        self.roots = [0]
+        for value in values:
+            rank = bisect_left(self.values, value)
+            self.roots.append(self._update(self.roots[-1], 0, len(self.values) - 1, rank))
+
+    def _update(self, old, lo, hi, pos):
+        node = len(self.count)
+        self.left.append(self.left[old])
+        self.right.append(self.right[old])
+        self.count.append(self.count[old] + 1)
+        if lo < hi:
+            mid = (lo + hi) // 2
+            if pos <= mid:
+                self.left[node] = self._update(self.left[old], lo, mid, pos)
+            else:
+                self.right[node] = self._update(self.right[old], mid + 1, hi, pos)
+        return node
+
+    def kth(self, l, r, k):
+        if not (0 <= l < r <= len(self.roots) - 1 and 1 <= k <= r - l):
+            raise ValueError("invalid range or k")
+        a, b, lo, hi = self.roots[l], self.roots[r], 0, len(self.values) - 1
+        while lo < hi:
+            mid = (lo + hi) // 2
+            count_left = self.count[self.left[b]] - self.count[self.left[a]]
+            if k <= count_left:
+                a, b, hi = self.left[a], self.left[b], mid
+            else:
+                k -= count_left
+                a, b, lo = self.right[a], self.right[b], mid + 1
+        return self.values[lo]
+~~~
+
 
 # 15. Previously Discussed Problems and Topics
 
