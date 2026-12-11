@@ -92,7 +92,7 @@ Dùng khi input hoàn toàn là token số và muốn đọc nhanh. Với input 
 ```python
 out = []
 for x in answers:
-    out.append(str\(x))
+    out.append(str`x`)
 sys.stdout.write("\n".join(out))
 ```
 
@@ -740,7 +740,7 @@ def has_pair_sum(a, target):
     for x in a:
         if target - x in seen:
             return True
-        seen.add\(x)
+        seen.add`x`
     return False
 ```
 
@@ -950,7 +950,7 @@ tails = []
 for x in a:
     i = bisect_left(tails, x)
     if i == len(tails):
-        tails.append\(x)
+        tails.append`x`
     else:
         tails[i] = x
 ```
@@ -1078,10 +1078,10 @@ def assignment_min_cost(cost):
 from functools import lru_cache
 
 
-def count_no_consecutive_ones\(x):
+def count_no_consecutive_ones`x`:
     if x < 0:
         return 0
-    bits = bin\(x)[2:]
+    bits = bin`x`[2:]
 
     @lru_cache(None)
     def dp(pos, tight, previous_one):
@@ -1102,10 +1102,10 @@ def count_no_consecutive_ones\(x):
 
 | Kỹ thuật | Điều kiện/cấu trúc thường gặp | Dùng để giải quyết bài toán gì? |
 |---|---|---|
-| Divide and Conquer DP optimization | Vị trí tối ưu của các trạng thái tăng đơn điệu theo chỉ số; thường có dạng chuyển \(dp[i][j] = \min_{k < j}(dp[i-1][k] + C(k,j))\). | DP chia dãy thành \(K) nhóm/đoạn liên tiếp để tối thiểu hóa tổng chi phí, khi điểm chia tối ưu có tính đơn điệu. |
+| Divide and Conquer DP optimization | Vị trí tối ưu của các trạng thái tăng đơn điệu theo chỉ số; thường có dạng chuyển \(dp[i][j] = \min_{k < j}(dp[i-1][k] + C(k,j))\). | DP chia dãy thành `K` nhóm/đoạn liên tiếp để tối thiểu hóa tổng chi phí, khi điểm chia tối ưu có tính đơn điệu. |
 | Knuth optimization | DP đoạn với \(opt[l][r-1] \le opt[l][r] \le opt[l+1][r]\), thường đi cùng quadrangle inequality. | Bài toán gộp các đoạn hoặc vật thể theo thứ tự, như optimal merge của các đoạn kề nhau hay tối ưu chi phí ghép đoạn/đặt ngoặc khi thỏa điều kiện Knuth. |
-| Convex Hull Trick | Chuyển trạng thái thành truy vấn min/max của hàm tuyến tính \(mx+b). | DP dạng \(dp[i] = \min_j(m_jx_i+b_j)\): mỗi trạng thái trước tạo một đường thẳng, trạng thái hiện tại hỏi đường cho giá trị nhỏ/lớn nhất tại \(x_i). |
-| Li Chao Tree | Thêm đường thẳng và truy vấn min/max tại \(x); hệ số góc và thứ tự truy vấn không cần đơn điệu. | Bài toán DP đường thẳng như CHT nhưng đường được thêm và điểm truy vấn xuất hiện theo thứ tự bất kỳ trong một miền \(x) xác định. |
+| Convex Hull Trick | Chuyển trạng thái thành truy vấn min/max của hàm tuyến tính `mx+b`. | DP dạng \(dp[i] = \min_j(m_jx_i+b_j)\): mỗi trạng thái trước tạo một đường thẳng, trạng thái hiện tại hỏi đường cho giá trị nhỏ/lớn nhất tại `x_i`. |
+| Li Chao Tree | Thêm đường thẳng và truy vấn min/max tại `x`; hệ số góc và thứ tự truy vấn không cần đơn điệu. | Bài toán DP đường thẳng như CHT nhưng đường được thêm và điểm truy vấn xuất hiện theo thứ tự bất kỳ trong một miền `x` xác định. |
 | Monotone queue optimization | Ứng viên có thể bị loại bỏ vĩnh viễn nhờ tính đơn điệu; thường là min/max trên cửa sổ chỉ số trượt. | DP dạng \(dp[i] = a[i] + \min_{j \in [i-W,i)}dp[j]\) hoặc max tương ứng, khi mỗi ứng viên chỉ vào và rời cửa sổ một lần. |
 | SMAWK | Ma trận totally monotone; cần tìm cực tiểu/cực đại của từng hàng hoặc cột. | Tìm điểm chia tốt nhất cho nhiều trạng thái DP khi ma trận chi phí chuyển trạng thái totally monotone, tránh duyệt mọi ô của ma trận. |
 | Bitset DP | Tập trạng thái/khả năng đạt được mã hóa bằng bit; shift và OR xử lý nhiều trạng thái song song. | Subset sum, boolean knapsack, truy vấn tổng có thể đạt, reachability trên miền nhỏ và DP tập hợp khi miền trạng thái đủ nhỏ để biểu diễn bằng bitset. |
@@ -3300,7 +3300,7 @@ Use this when the input consists entirely of numeric tokens and token-based pars
 ```python
 out = []
 for x in answers:
-    out.append(str\(x))
+    out.append(str`x`)
 sys.stdout.write("\n".join(out))
 ```
 
@@ -3950,7 +3950,7 @@ def has_pair_sum(a, target):
     for x in a:
         if target - x in seen:
             return True
-        seen.add\(x)
+        seen.add`x`
     return False
 ```
 
@@ -4160,7 +4160,7 @@ tails = []
 for x in a:
     i = bisect_left(tails, x)
     if i == len(tails):
-        tails.append\(x)
+        tails.append`x`
     else:
         tails[i] = x
 ```
@@ -4288,10 +4288,10 @@ Count integers in `[0, X]` satisfying digit constraints. Typical state dimension
 from functools import lru_cache
 
 
-def count_no_consecutive_ones\(x):
+def count_no_consecutive_ones`x`:
     if x < 0:
         return 0
-    bits = bin\(x)[2:]
+    bits = bin`x`[2:]
 
     @lru_cache(None)
     def dp(pos, tight, previous_one):
@@ -4312,10 +4312,10 @@ def count_no_consecutive_ones\(x):
 
 | Technique | Typical required structure | What problems does it solve? |
 |---|---|---|
-| Divide-and-Conquer DP optimization | Optimal split positions are monotone; a common recurrence is \(dp[i][j] = \min_{k < j}(dp[i-1][k] + C(k,j))\). | Partitioning an array into \(K) contiguous groups or segments to minimize total cost, when the optimal split point moves monotonically with the endpoint. |
+| Divide-and-Conquer DP optimization | Optimal split positions are monotone; a common recurrence is \(dp[i][j] = \min_{k < j}(dp[i-1][k] + C(k,j))\). | Partitioning an array into `K` contiguous groups or segments to minimize total cost, when the optimal split point moves monotonically with the endpoint. |
 | Knuth optimization | Interval DP satisfying \(opt[l][r-1] \le opt[l][r] \le opt[l+1][r]\), usually supported by a quadrangle inequality. | Ordered merging problems, such as optimally merging adjacent intervals or finding the minimum cost of combining/parenthesizing intervals when Knuth's conditions hold. |
-| Convex Hull Trick | The transition becomes a minimum/maximum query over linear functions \(mx+b). | DP of the form \(dp[i] = \min_j(m_jx_i+b_j)\): each previous state contributes a line, and the current state queries the best line at \(x_i). |
-| Li Chao Tree | Insert lines and query min/max at \(x); slopes and query coordinates need not be monotone. | Line-based DP like Convex Hull Trick when lines are inserted and query points arrive in arbitrary order over a known \(x)-domain. |
+| Convex Hull Trick | The transition becomes a minimum/maximum query over linear functions `mx+b`. | DP of the form \(dp[i] = \min_j(m_jx_i+b_j)\): each previous state contributes a line, and the current state queries the best line at `x_i`. |
+| Li Chao Tree | Insert lines and query min/max at `x`; slopes and query coordinates need not be monotone. | Line-based DP like Convex Hull Trick when lines are inserted and query points arrive in arbitrary order over a known `x`-domain. |
 | Monotone queue optimization | Candidates can be permanently discarded by monotonicity; typically a sliding-window minimum or maximum. | DP such as \(dp[i] = a[i] + \min_{j \in [i-W,i)}dp[j]\), or its maximum variant, when each candidate enters and leaves the window once. |
 | SMAWK | A totally monotone matrix where the minimum or maximum of each row or column is required. | Finding the best split for many DP states when the transition-cost matrix is totally monotone, without scanning every matrix entry. |
 | Bitset DP | Reachable states or subsets are encoded as bits; shifts and OR process many states in parallel. | Subset sum, boolean knapsack, reachable-sum queries, reachability on a small universe, and set-based DP when the state domain fits in a bitset. |
