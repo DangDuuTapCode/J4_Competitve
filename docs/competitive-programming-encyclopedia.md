@@ -3065,6 +3065,9 @@ def offline_rectangle_counts(points, queries):
     ordered = sorted(enumerate(queries), key=lambda z: z[1][0])
     ans, p = [0] * len(queries), 0
     for qi, (x_limit, low_y, high_y) in ordered:
+        if low_y > high_y:
+            ans[qi] = 0
+            continue
         while p < len(points) and points[p][0] <= x_limit:
             add(bisect_left(ys, points[p][1]))
             p += 1
@@ -3095,6 +3098,9 @@ def offline_rectangle_counts(points, queries):
     ordered = sorted(enumerate(queries), key=lambda z: z[1][0])
     ans, p = [0] * len(queries), 0
     for qi, (x_limit, low_y, high_y) in ordered:
+        if low_y > high_y:
+            ans[qi] = 0
+            continue
         while p < len(points) and points[p][0] <= x_limit:
             add(bisect_left(ys, points[p][1]))
             p += 1
@@ -6708,6 +6714,9 @@ def offline_rectangle_counts(points, queries):
     ordered = sorted(enumerate(queries), key=lambda z: z[1][0])
     ans, p = [0] * len(queries), 0
     for qi, (x_limit, low_y, high_y) in ordered:
+        if low_y > high_y:
+            ans[qi] = 0
+            continue
         while p < len(points) and points[p][0] <= x_limit:
             add(bisect_left(ys, points[p][1]))
             p += 1
