@@ -9,7 +9,7 @@
 >
 > **Quy ước lịch sử:** các bài CSES và chủ đề được xác nhận từng trao đổi được gom riêng. Các bài ví dụ mới được đánh dấu là bài luyện tập biên soạn thêm. Không suy diễn rằng mọi template trong sách đều từng được học.
 >
-> **Bộ code bổ sung:** các chủ đề giải thích nhưng chưa có implementation độc lập được nối với [Python Code Cookbook](competitive-programming-code-cookbook.md), gồm tiền xử lý số học, chuỗi, DP, cấu trúc dữ liệu, đồ thị, cây, hình học và truy vấn offline.
+> **Bộ code bổ sung:** các chủ đề giải thích nhưng chưa có implementation độc lập được nối với [phụ lục code bổ sung / implementation appendix](#phụ-lục-code-bổ-sung--additional-implementation-appendix), gồm tiền xử lý số học, chuỗi, DP, cấu trúc dữ liệu, đồ thị, cây, hình học và truy vấn offline.
 
 ---
 
@@ -320,6 +320,26 @@ Các chủ đề cần nhận diện:
 
 # 3. Chuỗi và thuật toán văn bản
 
+
+~~~python
+def extended_gcd(a, b):
+    if b == 0:
+        return abs(a), (1 if a >= 0 else -1), 0
+    g, x1, y1 = extended_gcd(b, a % b)
+    return g, y1, x1 - (a // b) * y1
+
+
+def crt_pair(a, m, b, n):
+    # x = a (mod m), x = b (mod n), with m,n > 0
+    g, x, _ = extended_gcd(m, n)
+    delta = b - a
+    if delta % g:
+        return None
+    modulus = m // g * n
+    k = (delta // g * x) % (n // g)
+    return (a + m * k) % modulus, modulus
+~~~
+
 ## 3.1. Thao tác cơ bản
 
 ```python
@@ -387,6 +407,22 @@ def z_function(s):
 
 Dùng để so sánh substring nhanh, nhưng có xác suất collision. Khi cần độ đúng tuyệt đối, ưu tiên KMP/Z/Suffix Array hoặc dùng double hash và hiểu rủi ro.
 
+
+~~~python
+class RollingHash:
+    def __init__(self, s, base=911382323, mod=1_000_000_007):
+        self.mod = mod
+        self.power = [1] * (len(s) + 1)
+        self.pref = [0] * (len(s) + 1)
+        for i, ch in enumerate(s):
+            self.power[i + 1] = self.power[i] * base % mod
+            self.pref[i + 1] = (self.pref[i] * base + ord(ch)) % mod
+
+    def get(self, left, right):
+        return (self.pref[right] -
+                self.pref[left] * self.power[right - left]) % self.mod
+~~~
+
 ## 3.5. Trie
 
 ```python
@@ -432,6 +468,88 @@ class Trie:
 ---
 
 # 4. Mảng, sắp xếp, tìm kiếm và kỹ thuật đoạn
+
+
+~~~python
+def suffix_array(s):
+    n = len(s)
+    sa = list(range(n))
+    rank = [ord(ch) for ch in s]
+    k = 1
+    while k < n:
+        sa.sort(key=lambda i: (rank[i], rank[i + k] if i + k < n else -1))
+        new_rank = [0] * n
+        for j in range(1, n):
+            a, b = sa[j - 1], sa[j]
+            prev = (rank[a], rank[a + k] if a + k < n else -1)
+            cur = (rank[b], rank[b + k] if b + k < n else -1)
+            new_rank[b] = new_rank[a] + (prev != cur)
+        rank = new_rank
+        if rank[sa[-1]] == n - 1:
+            break
+        k *= 2
+    return sa
+~~~
+
+~~~python
+def longest_palindrome_length(s):
+    # Unique object sentinels avoid collisions with input characters.
+    left_sentinel, separator, right_sentinel = object(), object(), object()
+    t = [left_sentinel, separator]
+    for ch in s:
+        t.extend((ch, separator))
+    t.append(right_sentinel)
+
+    p = [0] * len(t)
+    center = right = best = 0
+    for i in range(1, len(t) - 1):
+        mirror = 2 * center - i
+        if i < right:
+            p[i] = min(right - i, p[mirror])
+        while t[i + 1 + p[i]] == t[i - 1 - p[i]]:
+            p[i] += 1
+        if i + p[i] > right:
+            center, right = i, i + p[i]
+        best = max(best, p[i])
+    return best
+~~~
+
+~~~python
+def count_distinct_substrings(s):
+    transitions = [{}]
+    link = [-1]
+    length = [0]
+    last = 0
+
+    for ch in s:
+        cur = len(transitions)
+        transitions.append({})
+        length.append(length[last] + 1)
+        link.append(0)
+        p = last
+        while p != -1 and ch not in transitions[p]:
+            transitions[p][ch] = cur
+            p = link[p]
+        if p == -1:
+            link[cur] = 0
+        else:
+            q = transitions[p][ch]
+            if length[p] + 1 == length[q]:
+                link[cur] = q
+            else:
+                clone = len(transitions)
+                transitions.append(transitions[q].copy())
+                length.append(length[p] + 1)
+                link.append(link[q])
+                while p != -1 and transitions[p].get(ch) == q:
+                    transitions[p][ch] = clone
+                    p = link[p]
+                link[q] = link[cur] = clone
+        last = cur
+
+    return sum(length[v] - length[link[v]]
+               for v in range(1, len(length)))
+~~~
 
 ## 4.1. Sorting
 
@@ -492,13 +610,83 @@ def rectangle_sum(x1, y1, x2, y2):  # 1-based inclusive
 
 Dùng khi có một cấu trúc đơn điệu giúp hai đầu di chuyển một chiều, ví dụ mảng đã sort và tìm cặp tổng X.
 
+
+~~~python
+def two_sum_sorted(a, target):
+    left, right = 0, len(a) - 1
+    while left < right:
+        total = a[left] + a[right]
+        if total == target:
+            return left, right
+        if total < target:
+            left += 1
+        else:
+            right -= 1
+    return None
+
+
+def longest_window_sum_at_most_k(a, k):
+    left = total = best = 0
+    for right, value in enumerate(a):
+        total += value
+        while left <= right and total > k:
+            total -= a[left]
+            left += 1
+        best = max(best, right - left + 1)
+    return best
+~~~
+
 ## 4.7. Sliding window
 
 Dùng cho đoạn liên tiếp khi có thể mở rộng/thu hẹp cửa sổ mà vẫn duy trì điều kiện. Với tổng đoạn và số không âm, cửa sổ có tính đơn điệu. Với số âm, thường phải chuyển sang prefix sum + hashmap/monotonic deque.
 
+
+~~~python
+from collections import deque
+
+
+def sliding_window_minimum(a, k):
+    if not 1 <= k <= len(a):
+        raise ValueError("k must be between 1 and len(a)")
+    dq = deque()
+    result = []
+    for i, value in enumerate(a):
+        while dq and dq[0] <= i - k:
+            dq.popleft()
+        while dq and a[dq[-1]] >= value:
+            dq.pop()
+        dq.append(i)
+        if i >= k - 1:
+            result.append(a[dq[0]])
+    return result
+~~~
+
 ## 4.8. Meet in the middle
 
 Khi `N` khoảng 40, chia mảng thành hai nửa, liệt kê tổng subset từng nửa (`2^(N/2)`), rồi kết hợp bằng binary search hoặc two pointers. Đây là cầu nối giữa brute force `2^N` và DP theo tổng.
+
+
+~~~python
+from bisect import bisect_left
+
+
+def subset_sums(values):
+    sums = [0]
+    for value in values:
+        sums += [x + value for x in sums]
+    return sums
+
+
+def subset_sum_exists(a, target):
+    mid = len(a) // 2
+    left = subset_sums(a[:mid])
+    right = sorted(subset_sums(a[mid:]))
+    for x in left:
+        pos = bisect_left(right, target - x)
+        if pos < len(right) and right[pos] == target - x:
+            return True
+    return False
+~~~
 
 ## 4.9. Coordinate compression
 
@@ -517,6 +705,25 @@ Sắp xếp sự kiện theo tọa độ/thời gian rồi quét một chiều, 
 ---
 
 # 5. Hashing, đếm tần suất và xác suất
+
+
+~~~python
+def max_overlapping_intervals(intervals):
+    events = []
+    for start, end in intervals:
+        if start > end:
+            raise ValueError("start must not exceed end")
+        if start == end:
+            continue  # Empty half-open interval.
+        events.append((start, 1))
+        events.append((end, -1))
+    events.sort()
+    active = best = 0
+    for _, delta in events:
+        active += delta
+        best = max(best, active)
+    return best
+~~~
 
 ## 5.1. Frequency map
 
@@ -560,6 +767,20 @@ Hash table có O(1) trung bình, không phải bảo đảm worst-case tuyệt �
 
 Sắp xếp theo thời điểm kết thúc, chọn hoạt động tương thích kết thúc sớm nhất. `O(n log n)`.
 
+
+~~~python
+import heapq
+
+def activity_selection(intervals):
+    chosen = []
+    for start, end in sorted(intervals, key=lambda item: item[1]):
+        if not chosen or start >= chosen[-1][1]:
+            chosen.append((start, end))
+    return chosen
+
+
+~~~
+
 ## 6.2. Interval merging
 
 ```python
@@ -579,6 +800,23 @@ Nếu hai đoạn chạm nhau cần gộp hay không phụ thuộc định nghĩ
 ## 6.3. Huffman coding
 
 Luôn ghép hai trọng số nhỏ nhất bằng min-heap. `O(n log n)`.
+
+
+~~~python
+import heapq
+
+def huffman_cost(weights):
+    heap = list(weights)
+    heapq.heapify(heap)
+    total = 0
+    while len(heap) > 1:
+        a = heapq.heappop(heap)
+        b = heapq.heappop(heap)
+        merged = a + b
+        total += merged
+        heapq.heappush(heap, merged)
+    return total
+~~~
 
 ## 6.4. Greedy cần chứng minh
 
@@ -628,6 +866,33 @@ Các ví dụ:
 - tìm tốc độ/thời gian nhỏ nhất để hoàn thành;
 - tìm ngưỡng khả thi trong bài scheduling.
 
+
+~~~python
+def first_true(lo, hi, feasible):
+    if not feasible(hi):
+        raise ValueError("No feasible answer in the search interval")
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if feasible(mid):
+            hi = mid
+        else:
+            lo = mid + 1
+    return lo
+
+
+def sqrt_binary_search(target, iterations=100):
+    if target < 0:
+        raise ValueError("target must be non-negative")
+    lo, hi = 0.0, max(1.0, target)
+    for _ in range(iterations):
+        mid = (lo + hi) / 2
+        if mid * mid >= target:
+            hi = mid
+        else:
+            lo = mid
+    return hi
+~~~
+
 ## 7.4. Tìm kiếm trên số thực
 
 Dừng sau số vòng cố định hoặc khi `hi - lo <= eps`. Cẩn thận sai số và điều kiện biên.
@@ -635,6 +900,21 @@ Dừng sau số vòng cố định hoặc khi `hi - lo <= eps`. Cẩn thận sai
 ---
 
 # 8. Dynamic Programming — quy hoạch động
+
+
+~~~python
+def sqrt_binary_search(target, iterations=100):
+    if target < 0:
+        raise ValueError("target must be non-negative")
+    lo, hi = 0.0, max(1.0, target)
+    for _ in range(iterations):
+        mid = (lo + hi) / 2
+        if mid * mid >= target:
+            hi = mid
+        else:
+            lo = mid
+    return hi
+~~~
 
 ## 8.1. Thiết kế trạng thái
 
@@ -681,25 +961,142 @@ for x in a:
 
 DP chuẩn `O(nm)` thời gian. Nếu chuỗi lớn, xem xét bitset optimization, Hunt–Szymanski khi số cặp ký tự khớp ít, hoặc thuật toán chuyên biệt.
 
+
+~~~python
+def lcs_length(a, b):
+    if len(b) > len(a):
+        a, b = b, a
+    dp = [0] * (len(b) + 1)
+    for x in a:
+        previous = 0
+        for j, y in enumerate(b, 1):
+            old = dp[j]
+            dp[j] = previous + 1 if x == y else max(dp[j], dp[j - 1])
+            previous = old
+    return dp[-1]
+
+
+~~~
+
 ## 8.6. Edit distance
 
 DP `O(nm)`; có thể giảm bộ nhớ xuống `O(min(n,m))` nếu chỉ cần giá trị, không cần khôi phục thao tác.
+
+
+~~~python
+def edit_distance(a, b):
+    if len(b) > len(a):
+        a, b = b, a
+    dp = list(range(len(b) + 1))
+    for i, x in enumerate(a, 1):
+        cur = [i] + [0] * len(b)
+        for j, y in enumerate(b, 1):
+            cost = 0 if x == y else 1
+            cur[j] = min(dp[j] + 1, cur[j - 1] + 1, dp[j - 1] + cost)
+        dp = cur
+    return dp[-1]
+~~~
 
 ## 8.7. Interval DP
 
 Trạng thái thường là `dp[l][r]`, xét điểm chia k. Ví dụ matrix chain multiplication, merge stones, palindrome partitioning.
 
+
+~~~python
+def matrix_chain_min_cost(p):
+    n = len(p) - 1
+    if n <= 1:
+        return 0
+    inf = float("inf")
+    dp = [[0] * n for _ in range(n)]
+    for length in range(2, n + 1):
+        for left in range(n - length + 1):
+            right = left + length - 1
+            dp[left][right] = inf
+            for mid in range(left, right):
+                cost = (dp[left][mid] + dp[mid + 1][right]
+                        + p[left] * p[mid + 1] * p[right + 1])
+                dp[left][right] = min(dp[left][right], cost)
+    return dp[0][n - 1]
+~~~
+
 ## 8.8. Tree DP
 
 DP trên cây theo thứ tự hậu duyệt. Mỗi node kết hợp thông tin từ các con. Cần phân biệt rooted tree và rerooting.
+
+
+~~~python
+def tree_max_independent_set(weights, graph, root=0):
+    n = len(weights)
+    parent = [-1] * n
+    order = [root]
+    parent[root] = root
+    for v in order:
+        for to in graph[v]:
+            if to != parent[v]:
+                parent[to] = v
+                order.append(to)
+
+    take = [0] * n
+    skip = [0] * n
+    for v in reversed(order):
+        take[v] = weights[v]
+        for to in graph[v]:
+            if parent[to] == v:
+                take[v] += skip[to]
+                skip[v] += max(take[to], skip[to])
+    return max(take[root], skip[root])
+~~~
 
 ## 8.9. Bitmask DP
 
 `dp[mask]` hoặc `dp[mask][last]`; thường dùng cho TSP, assignment, subset partition khi `N` nhỏ.
 
+
+~~~python
+def assignment_min_cost(cost):
+    n = len(cost)
+    dp = [float("inf")] * (1 << n)
+    dp[0] = 0
+    for mask in range(1 << n):
+        worker = mask.bit_count()
+        if worker == n:
+            continue
+        for job in range(n):
+            if not (mask >> job) & 1:
+                nxt = mask | (1 << job)
+                dp[nxt] = min(dp[nxt], dp[mask] + cost[worker][job])
+    return dp[-1]
+~~~
+
 ## 8.10. Digit DP
 
 Đếm số trong đoạn `[0, X]` thỏa điều kiện chữ số. Trạng thái thường gồm vị trí, tight, started và trạng thái phụ như tổng chữ số/số lần xuất hiện.
+
+
+~~~python
+from functools import lru_cache
+
+
+def count_no_consecutive_ones(x):
+    if x < 0:
+        return 0
+    bits = bin(x)[2:]
+
+    @lru_cache(None)
+    def dp(pos, tight, previous_one):
+        if pos == len(bits):
+            return 1
+        limit = int(bits[pos]) if tight else 1
+        total = 0
+        for bit in range(limit + 1):
+            if previous_one and bit:
+                continue
+            total += dp(pos + 1, tight and bit == limit, bit == 1)
+        return total
+
+    return dp(0, True, False)
+~~~
 
 ## 8.11. DP tối ưu hóa
 
@@ -749,13 +1146,105 @@ Duyệt mọi submask của mọi mask có thể tốn `O(3^N)`.
 - Queue: BFS.
 - Deque: sliding window minimum/maximum, 0-1 BFS.
 
+
+~~~python
+from collections import deque
+import heapq
+
+### Stack: append / pop at the end, amortized O(1).
+stack = []
+stack.append(10)
+stack.append(20)
+top = stack.pop()
+
+### Queue: append at the right, pop from the left, O(1).
+queue = deque([1, 2])
+queue.append(3)
+first = queue.popleft()
+
+### Deque: efficient operations at both ends.
+dq = deque([2, 3])
+dq.appendleft(1)
+dq.append(4)
+leftmost = dq.popleft()
+rightmost = dq.pop()
+
+### Min-heap: push and pop take O(log n).
+heap = [7, 2, 5]
+heapq.heapify(heap)
+heapq.heappush(heap, 1)
+smallest = heapq.heappop(heap)
+~~~
+
+~~~python
+from collections import deque
+
+
+def sliding_window_minimum(a, k):
+    if not 1 <= k <= len(a):
+        raise ValueError("k must be between 1 and len(a)")
+    dq = deque()
+    result = []
+    for i, value in enumerate(a):
+        while dq and dq[0] <= i - k:
+            dq.popleft()
+        while dq and a[dq[-1]] >= value:
+            dq.pop()
+        dq.append(i)
+        if i >= k - 1:
+            result.append(a[dq[0]])
+    return result
+~~~
+
 ## 10.2. Heap
 
 `heapq` là min-heap. Dùng cho Dijkstra, scheduling, k phần tử nhỏ nhất/lớn nhất, Huffman.
 
+
+~~~python
+from collections import deque
+import heapq
+
+# Stack: append / pop at the end, amortized O(1).
+stack = []
+stack.append(10)
+stack.append(20)
+top = stack.pop()
+
+# Queue: append at the right, pop from the left, O(1).
+queue = deque([1, 2])
+queue.append(3)
+first = queue.popleft()
+
+# Deque: efficient operations at both ends.
+dq = deque([2, 3])
+dq.appendleft(1)
+dq.append(4)
+leftmost = dq.popleft()
+rightmost = dq.pop()
+
+# Min-heap: push and pop take O(log n).
+heap = [7, 2, 5]
+heapq.heapify(heap)
+heapq.heappush(heap, 1)
+smallest = heapq.heappop(heap)
+~~~
+
 ## 10.3. Monotonic stack
 
 Mỗi phần tử vào/ra stack tối đa một lần, do đó O(n). Dùng next greater/smaller, histogram lớn nhất, contribution counting.
+
+
+~~~python
+def next_greater_values(a):
+    ans = [-1] * len(a)
+    stack = []
+    for i, value in enumerate(a):
+        while stack and a[stack[-1]] < value:
+            ans[stack.pop()] = value
+        stack.append(i)
+    return ans
+~~~
 
 ## 10.4. DSU
 
@@ -788,21 +1277,238 @@ Path compression + union by size/rank cho thời gian gần hằng số amortize
 
 Điểm cập nhật, prefix sum, range sum trong `O(log n)`. Có thể dùng cho inversion count sau coordinate compression.
 
+
+~~~python
+class Fenwick:
+    def __init__(self, n):
+        self.n = n
+        self.bit = [0] * (n + 1)
+
+    def add(self, index, delta):
+        i = index + 1
+        while i <= self.n:
+            self.bit[i] += delta
+            i += i & -i
+
+    def prefix_sum(self, end):
+        result = 0
+        i = end
+        while i:
+            result += self.bit[i]
+            i -= i & -i
+        return result
+
+    def range_sum(self, left, right):
+        return self.prefix_sum(right) - self.prefix_sum(left)
+~~~
+
 ## 10.6. Segment Tree
 
 Truy vấn đoạn và cập nhật điểm trong `O(log n)`. Phép gộp phải có tính kết hợp (associative operation), ví dụ sum/min/max/gcd.
+
+
+~~~python
+class LazySegmentTree:
+    def __init__(self, values):
+        self.n = len(values)
+        self.tree = [0] * max(1, 4 * self.n)
+        self.lazy = [0] * max(1, 4 * self.n)
+        if self.n:
+            self._build(1, 0, self.n, values)
+
+    def _build(self, v, l, r, a):
+        if r - l == 1:
+            self.tree[v] = a[l]
+            return
+        m = (l + r) // 2
+        self._build(v * 2, l, m, a)
+        self._build(v * 2 + 1, m, r, a)
+        self.tree[v] = self.tree[v * 2] + self.tree[v * 2 + 1]
+
+    def _apply(self, v, l, r, x):
+        self.tree[v] += (r - l) * x
+        self.lazy[v] += x
+
+    def _push(self, v, l, r):
+        if self.lazy[v] and r - l > 1:
+            m = (l + r) // 2
+            self._apply(v * 2, l, m, self.lazy[v])
+            self._apply(v * 2 + 1, m, r, self.lazy[v])
+            self.lazy[v] = 0
+
+    def add(self, ql, qr, x):
+        if not (0 <= ql <= qr <= self.n):
+            raise IndexError("invalid range")
+        if ql < qr:
+            self._add(1, 0, self.n, ql, qr, x)
+
+    def _add(self, v, l, r, ql, qr, x):
+        if ql <= l and r <= qr:
+            self._apply(v, l, r, x)
+            return
+        self._push(v, l, r)
+        m = (l + r) // 2
+        if ql < m:
+            self._add(v * 2, l, m, ql, qr, x)
+        if m < qr:
+            self._add(v * 2 + 1, m, r, ql, qr, x)
+        self.tree[v] = self.tree[v * 2] + self.tree[v * 2 + 1]
+
+    def sum(self, ql, qr):
+        if not (0 <= ql <= qr <= self.n):
+            raise IndexError("invalid range")
+        return self._sum(1, 0, self.n, ql, qr) if ql < qr else 0
+
+    def _sum(self, v, l, r, ql, qr):
+        if ql <= l and r <= qr:
+            return self.tree[v]
+        self._push(v, l, r)
+        m = (l + r) // 2
+        ans = 0
+        if ql < m:
+            ans += self._sum(v * 2, l, m, ql, qr)
+        if m < qr:
+            ans += self._sum(v * 2 + 1, m, r, ql, qr)
+        return ans
+~~~
 
 ## 10.7. Lazy Propagation
 
 Khi cập nhật cả đoạn, lưu lazy tag ở node để trì hoãn đẩy xuống. Thường `O(log n)` cho range update/range query, nhưng cách ghép tag phụ thuộc phép cập nhật.
 
+
+~~~python
+class LazySegmentTree:
+    def __init__(self, values):
+        self.n = len(values)
+        self.tree = [0] * max(1, 4 * self.n)
+        self.lazy = [0] * max(1, 4 * self.n)
+        if self.n:
+            self._build(1, 0, self.n, values)
+
+    def _build(self, v, l, r, a):
+        if r - l == 1:
+            self.tree[v] = a[l]
+            return
+        m = (l + r) // 2
+        self._build(v * 2, l, m, a)
+        self._build(v * 2 + 1, m, r, a)
+        self.tree[v] = self.tree[v * 2] + self.tree[v * 2 + 1]
+
+    def _apply(self, v, l, r, x):
+        self.tree[v] += (r - l) * x
+        self.lazy[v] += x
+
+    def _push(self, v, l, r):
+        if self.lazy[v] and r - l > 1:
+            m = (l + r) // 2
+            self._apply(v * 2, l, m, self.lazy[v])
+            self._apply(v * 2 + 1, m, r, self.lazy[v])
+            self.lazy[v] = 0
+
+    def add(self, ql, qr, x):
+        if not (0 <= ql <= qr <= self.n):
+            raise IndexError("invalid range")
+        if ql < qr:
+            self._add(1, 0, self.n, ql, qr, x)
+
+    def _add(self, v, l, r, ql, qr, x):
+        if ql <= l and r <= qr:
+            self._apply(v, l, r, x)
+            return
+        self._push(v, l, r)
+        m = (l + r) // 2
+        if ql < m:
+            self._add(v * 2, l, m, ql, qr, x)
+        if m < qr:
+            self._add(v * 2 + 1, m, r, ql, qr, x)
+        self.tree[v] = self.tree[v * 2] + self.tree[v * 2 + 1]
+
+    def sum(self, ql, qr):
+        if not (0 <= ql <= qr <= self.n):
+            raise IndexError("invalid range")
+        return self._sum(1, 0, self.n, ql, qr) if ql < qr else 0
+
+    def _sum(self, v, l, r, ql, qr):
+        if ql <= l and r <= qr:
+            return self.tree[v]
+        self._push(v, l, r)
+        m = (l + r) // 2
+        ans = 0
+        if ql < m:
+            ans += self._sum(v * 2, l, m, ql, qr)
+        if m < qr:
+            ans += self._sum(v * 2 + 1, m, r, ql, qr)
+        return ans
+~~~
+
 ## 10.8. Sparse Table
 
 Cho mảng tĩnh, không cập nhật. Min/max/GCD trên đoạn trong O(1) sau tiền xử lý O(n log n) nhờ idempotent operation. Sum không dùng công thức O(1) kiểu overlapping sparse table vì phép cộng không idempotent.
 
+
+~~~python
+class SparseTableMin:
+    def __init__(self, a):
+        if not a:
+            raise ValueError("array must not be empty")
+        n = len(a)
+        self.logs = [0] * (n + 1)
+        for i in range(2, n + 1):
+            self.logs[i] = self.logs[i // 2] + 1
+        self.st = [a[:]]
+        k = 1
+        while (1 << k) <= n:
+            prev = self.st[-1]
+            span = 1 << (k - 1)
+            self.st.append([
+                min(prev[i], prev[i + span])
+                for i in range(n - (1 << k) + 1)
+            ])
+            k += 1
+
+    def query(self, left, right):
+        if not (0 <= left < right <= len(self.st[0])):
+            raise IndexError("invalid or empty range")
+        k = self.logs[right - left]
+        return min(self.st[k][left],
+                   self.st[k][right - (1 << k)])
+~~~
+
 ## 10.9. Sqrt decomposition
 
 Chia mảng thành block kích thước xấp xỉ √n. Dễ cài, hữu ích khi segment tree quá phức tạp hoặc truy vấn/cập nhật có dạng phù hợp.
+
+
+~~~python
+from math import isqrt
+
+
+class SqrtRangeSum:
+    def __init__(self, a):
+        self.a = list(a)
+        self.block = max(1, isqrt(len(a)) + 1)
+        self.sums = [0] * ((len(a) + self.block - 1) // self.block)
+        for i, x in enumerate(a):
+            self.sums[i // self.block] += x
+
+    def add(self, i, delta):
+        self.a[i] += delta
+        self.sums[i // self.block] += delta
+
+    def query(self, left, right):
+        result = 0
+        while left < right and left % self.block:
+            result += self.a[left]
+            left += 1
+        while left + self.block <= right:
+            result += self.sums[left // self.block]
+            left += self.block
+        while left < right:
+            result += self.a[left]
+            left += 1
+        return result
+~~~
 
 ## 10.10. Ordered set / order statistics
 
@@ -815,6 +1521,42 @@ Python không có balanced tree ordered set tích hợp. Có thể dùng:
 ---
 
 # 11. Đồ thị
+
+
+~~~python
+from bisect import bisect_left
+
+
+class OrderStatisticMultiset:
+    def __init__(self, possible_values):
+        self.values = sorted(set(possible_values))
+        self.bit = Fenwick(len(self.values))
+        self.size = 0
+
+    def add(self, value, delta=1):
+        i = bisect_left(self.values, value)
+        if i == len(self.values) or self.values[i] != value:
+            raise ValueError("value was not included in compression")
+        current = self.bit.range_sum(i, i + 1)
+        if current + delta < 0:
+            raise ValueError("cannot remove a missing element")
+        self.bit.add(i, delta)
+        self.size += delta
+
+    def kth(self, k):
+        # 0-based order statistic
+        if not 0 <= k < self.size:
+            raise IndexError("k is outside the multiset")
+        idx = 0
+        step = 1 << (len(self.values).bit_length() - 1)
+        while step:
+            nxt = idx + step
+            if nxt <= len(self.values) and self.bit.bit[nxt] <= k:
+                idx = nxt
+                k -= self.bit.bit[nxt]
+            step >>= 1
+        return self.values[idx]
+~~~
 
 ## 11.1. Biểu diễn
 
@@ -865,6 +1607,29 @@ def bfs(s, adj):
 
 Dùng khi trọng số cạnh chỉ là 0 hoặc 1. Dùng deque: cạnh 0 appendleft, cạnh 1 append.
 
+
+~~~python
+from collections import deque
+
+def zero_one_bfs(graph, source):
+    inf = 10**30
+    dist = [inf] * len(graph)
+    dist[source] = 0
+    dq = deque([source])
+    while dq:
+        v = dq.popleft()
+        for to, w in graph[v]:
+            if w not in (0, 1):
+                raise ValueError("edge weights must be 0 or 1")
+            nd = dist[v] + w
+            if nd < dist[to]:
+                dist[to] = nd
+                (dq.appendleft if w == 0 else dq.append)(to)
+    return dist
+
+
+~~~
+
 ## 11.5. Dijkstra
 
 Dùng trọng số không âm, `O((V+E) log V)` với heap.
@@ -892,32 +1657,244 @@ def dijkstra(s, adj):
 
 Cho phép cạnh âm, phát hiện chu trình âm có thể đi tới. `O(VE)`. Với đồ thị lớn, cân nhắc SPFA chỉ khi dữ liệu phù hợp; SPFA không có bảo đảm worst-case tốt.
 
+
+~~~python
+from collections import deque
+
+def bellman_ford(n, edges, source):
+    inf = float("inf")
+    dist = [inf] * n
+    dist[source] = 0
+    for _ in range(n - 1):
+        changed = False
+        for u, v, w in edges:
+            if dist[u] != inf and dist[u] + w < dist[v]:
+                dist[v] = dist[u] + w
+                changed = True
+        if not changed:
+            break
+    for u, v, w in edges:
+        if dist[u] != inf and dist[u] + w < dist[v]:
+            raise ValueError("reachable negative cycle")
+    return dist
+
+
+~~~
+
 ## 11.7. Floyd–Warshall
 
 All-pairs shortest paths, `O(V^3)` và `O(V^2)` bộ nhớ. Phù hợp n nhỏ.
+
+
+~~~python
+from collections import deque
+
+def floyd_warshall(dist):
+    d = [row[:] for row in dist]
+    n = len(d)
+    for k in range(n):
+        for i in range(n):
+            if d[i][k] == float("inf"):
+                continue
+            for j in range(n):
+                d[i][j] = min(d[i][j], d[i][k] + d[k][j])
+    return d
+~~~
 
 ## 11.8. DAG shortest/longest path
 
 Topological sort rồi relax cạnh theo thứ tự topo: `O(V+E)`, có thể xử lý trọng số âm vì không có chu trình.
 
+
+~~~python
+from collections import deque
+
+def dag_shortest_paths(graph, source):
+    dist = [float("inf")] * len(graph)
+    dist[source] = 0
+    for u in topological_order(graph):
+        if dist[u] != float("inf"):
+            for v, w in graph[u]:
+                dist[v] = min(dist[v], dist[u] + w)
+    return dist
+~~~
+
 ## 11.9. Topological sorting
 
 Kahn (indegree queue) hoặc DFS. Nếu số node trong order < V thì có chu trình.
+
+
+~~~python
+from collections import deque
+
+def topological_order(graph):
+    n = len(graph)
+    indeg = [0] * n
+    for u in range(n):
+        for v, _ in graph[u]:
+            indeg[v] += 1
+    q = deque(v for v in range(n) if indeg[v] == 0)
+    order = []
+    while q:
+        u = q.popleft()
+        order.append(u)
+        for v, _ in graph[u]:
+            indeg[v] -= 1
+            if indeg[v] == 0:
+                q.append(v)
+    if len(order) != n:
+        raise ValueError("directed cycle")
+    return order
+
+
+~~~
 
 ## 11.10. SCC — strongly connected components
 
 - Kosaraju: hai DFS, `O(V+E)`.
 - Tarjan: một DFS với discovery/low-link, `O(V+E)`.
 
+
+~~~python
+def kosaraju_scc(graph):
+    n = len(graph)
+    rev = [[] for _ in range(n)]
+    for u in range(n):
+        for v in graph[u]:
+            rev[v].append(u)
+
+    seen = [False] * n
+    order = []
+    for start in range(n):
+        if seen[start]:
+            continue
+        seen[start] = True
+        stack = [(start, 0)]
+        while stack:
+            v, i = stack[-1]
+            if i < len(graph[v]):
+                to = graph[v][i]
+                stack[-1] = (v, i + 1)
+                if not seen[to]:
+                    seen[to] = True
+                    stack.append((to, 0))
+            else:
+                order.append(v)
+                stack.pop()
+
+    comp = [-1] * n
+    cid = 0
+    for start in reversed(order):
+        if comp[start] != -1:
+            continue
+        comp[start] = cid
+        stack = [start]
+        while stack:
+            v = stack.pop()
+            for to in rev[v]:
+                if comp[to] == -1:
+                    comp[to] = cid
+                    stack.append(to)
+        cid += 1
+    return comp, cid
+~~~
+
 ## 11.11. Bridges và articulation points
 
 Dựa trên DFS discovery time và low-link. Dùng để tìm cạnh/cầu và đỉnh khớp trong đồ thị vô hướng.
+
+
+~~~python
+def bridges_and_articulation_points(n, edges):
+    graph = [[] for _ in range(n)]
+    for eid, (u, v) in enumerate(edges):
+        graph[u].append((v, eid))
+        graph[v].append((u, eid))
+
+    tin = [-1] * n
+    low = [0] * n
+    parent = [-1] * n
+    parent_edge = [-1] * n
+    children = [0] * n
+    articulation = [False] * n
+    bridges = []
+    timer = 0
+
+    for root in range(n):
+        if tin[root] != -1:
+            continue
+        tin[root] = low[root] = timer
+        timer += 1
+        stack = [(root, 0)]
+        while stack:
+            v, i = stack[-1]
+            if i < len(graph[v]):
+                to, eid = graph[v][i]
+                stack[-1] = (v, i + 1)
+                if eid == parent_edge[v]:
+                    continue
+                if tin[to] == -1:
+                    parent[to] = v
+                    parent_edge[to] = eid
+                    children[v] += 1
+                    tin[to] = low[to] = timer
+                    timer += 1
+                    stack.append((to, 0))
+                else:
+                    low[v] = min(low[v], tin[to])
+            else:
+                stack.pop()
+                p = parent[v]
+                if p != -1:
+                    low[p] = min(low[p], low[v])
+                    if low[v] > tin[p]:
+                        bridges.append(parent_edge[v])
+                    if parent[p] != -1 and low[v] >= tin[p]:
+                        articulation[p] = True
+                elif children[v] > 1:
+                    articulation[v] = True
+    return bridges, [v for v in range(n) if articulation[v]]
+~~~
 
 ## 11.12. MST
 
 - Kruskal: sort edges + DSU, `O(E log E)`.
 - Prim: heap, thường `O(E log V)` với adjacency list.
 - Chọn theo biểu diễn và mật độ đồ thị.
+
+
+~~~python
+class DSU:
+    def __init__(self, n):
+        self.parent = list(range(n))
+        self.size = [1] * n
+
+    def find(self, x):
+        while self.parent[x] != x:
+            self.parent[x] = self.parent[self.parent[x]]
+            x = self.parent[x]
+        return x
+
+    def union(self, a, b):
+        a, b = self.find(a), self.find(b)
+        if a == b:
+            return False
+        if self.size[a] < self.size[b]:
+            a, b = b, a
+        self.parent[b] = a
+        self.size[a] += self.size[b]
+        return True
+
+
+def kruskal(n, edges):
+    dsu = DSU(n)
+    total = used = 0
+    for u, v, w in sorted(edges, key=lambda e: e[2]):
+        if dsu.union(u, v):
+            total += w
+            used += 1
+    return total if used == n - 1 else None
+~~~
 
 ## 11.13. Maximum flow / minimum cut
 
@@ -926,15 +1903,203 @@ Dựa trên DFS discovery time và low-link. Dùng để tìm cạnh/cầu và �
 - Push–Relabel: mạnh trong nhiều bài flow.
 - Min-cost max-flow: successive shortest augmenting path + potentials; cần xử lý cạnh âm đúng cách.
 
+
+~~~python
+from collections import deque
+import sys
+
+sys.setrecursionlimit(1_000_000)  # DFS in a residual network may be deep.
+
+
+class Dinic:
+    def __init__(self, n):
+        self.n = n
+        self.g = [[] for _ in range(n)]
+
+    def add_edge(self, u, v, cap):
+        fwd = [v, cap, None]
+        rev = [u, 0, fwd]
+        fwd[2] = rev
+        self.g[u].append(fwd)
+        self.g[v].append(rev)
+
+    def max_flow(self, source, sink):
+        flow = 0
+        while True:
+            level = [-1] * self.n
+            level[source] = 0
+            q = deque([source])
+            while q:
+                v = q.popleft()
+                for to, cap, rev in self.g[v]:
+                    if cap > 0 and level[to] < 0:
+                        level[to] = level[v] + 1
+                        q.append(to)
+            if level[sink] < 0:
+                return flow
+            ptr = [0] * self.n
+
+            def dfs(v, pushed):
+                if v == sink:
+                    return pushed
+                while ptr[v] < len(self.g[v]):
+                    edge = self.g[v][ptr[v]]
+                    to, cap, rev = edge
+                    if cap > 0 and level[to] == level[v] + 1:
+                        sent = dfs(to, min(pushed, cap))
+                        if sent:
+                            edge[1] -= sent
+                            rev[1] += sent
+                            return sent
+                    ptr[v] += 1
+                return 0
+
+            while True:
+                sent = dfs(source, 10**30)
+                if not sent:
+                    break
+                flow += sent
+~~~
+
 ## 11.14. Matching
 
 - Bipartite matching: Kuhn O(VE) cho bài vừa; Hopcroft–Karp O(E√V).
 - Hungarian algorithm: assignment problem, O(n³).
 - Flow reduction: matching có capacity/constraint phức tạp.
 
+
+~~~python
+import sys
+from collections import deque
+
+sys.setrecursionlimit(1_000_000)
+
+
+def hopcroft_karp(graph, n_right):
+    n_left = len(graph)
+    pair_left = [-1] * n_left
+    pair_right = [-1] * n_right
+    dist = [0] * n_left
+    inf = 10**30
+
+    shortest = [inf]
+
+    def bfs():
+        q = deque()
+        found = inf
+        for u in range(n_left):
+            if pair_left[u] == -1:
+                dist[u] = 0
+                q.append(u)
+            else:
+                dist[u] = inf
+        while q:
+            u = q.popleft()
+            if dist[u] >= found:
+                continue
+            for v in graph[u]:
+                nxt = pair_right[v]
+                if nxt == -1:
+                    found = dist[u] + 1
+                elif dist[nxt] == inf:
+                    dist[nxt] = dist[u] + 1
+                    q.append(nxt)
+        shortest[0] = found
+        return found != inf
+
+    def dfs(u):
+        for v in graph[u]:
+            nxt = pair_right[v]
+            if ((nxt == -1 and dist[u] + 1 == shortest[0]) or
+                    (nxt != -1 and dist[nxt] == dist[u] + 1 and dfs(nxt))):
+                pair_left[u] = v
+                pair_right[v] = u
+                return True
+        dist[u] = inf
+        return False
+
+    matching = 0
+    while bfs():
+        for u in range(n_left):
+            if pair_left[u] == -1 and dfs(u):
+                matching += 1
+    return matching, pair_left
+~~~
+
 ## 11.15. Eulerian path/circuit
 
 Hierholzer `O(V+E)`. Phải kiểm tra điều kiện bậc và liên thông trên các đỉnh có cạnh.
+
+
+~~~python
+def euler_trail_undirected(n, edges):
+    if not edges:
+        return [0] if n else []
+    graph = [[] for _ in range(n)]
+    degree = [0] * n
+    for eid, (u, v) in enumerate(edges):
+        graph[u].append((v, eid))
+        graph[v].append((u, eid))
+        degree[u] += 1
+        degree[v] += 1
+    odd = [v for v in range(n) if degree[v] % 2]
+    if len(odd) not in (0, 2):
+        return None
+    start = odd[0] if odd else next(v for v in range(n) if degree[v])
+    used = [False] * len(edges)
+    ptr = [0] * n
+    stack, path = [start], []
+    while stack:
+        v = stack[-1]
+        while ptr[v] < len(graph[v]) and used[graph[v][ptr[v]][1]]:
+            ptr[v] += 1
+        if ptr[v] == len(graph[v]):
+            path.append(stack.pop())
+        else:
+            to, eid = graph[v][ptr[v]]
+            ptr[v] += 1
+            if not used[eid]:
+                used[eid] = True
+                stack.append(to)
+    return path[::-1] if len(path) == len(edges) + 1 else None
+~~~
+
+~~~python
+def euler_trail_directed(n, edges):
+    if not edges:
+        return [0] if n else []
+    graph = [[] for _ in range(n)]
+    indeg = [0] * n
+    outdeg = [0] * n
+    for eid, (u, v) in enumerate(edges):
+        graph[u].append((v, eid))
+        outdeg[u] += 1
+        indeg[v] += 1
+
+    starts = [v for v in range(n) if outdeg[v] - indeg[v] == 1]
+    ends = [v for v in range(n) if indeg[v] - outdeg[v] == 1]
+    if not ((len(starts) == len(ends) == 1) or
+            (len(starts) == len(ends) == 0)):
+        return None
+    if any(abs(outdeg[v] - indeg[v]) > 1 for v in range(n)):
+        return None
+
+    start = starts[0] if starts else next(
+        (v for v in range(n) if outdeg[v]), 0
+    )
+    ptr = [0] * n
+    stack, path = [start], []
+    while stack:
+        v = stack[-1]
+        if ptr[v] == len(graph[v]):
+            path.append(stack.pop())
+        else:
+            to, _ = graph[v][ptr[v]]
+            ptr[v] += 1
+            stack.append(to)
+    path.reverse()
+    return path if len(path) == len(edges) + 1 else None
+~~~
 
 ## 11.16. 2-SAT
 
@@ -944,9 +2109,86 @@ Biến Boolean x thành hai literal `x` và `¬x`; mệnh đề `(a OR b)` thàn
 
 # 12. Cây và truy vấn trên cây
 
+
+~~~python
+def solve_2sat(n, clauses):
+    graph = [[] for _ in range(2 * n)]
+
+    def node(lit):
+        return 2 * (abs(lit) - 1) + (lit < 0)
+
+    for a, b in clauses:
+        u, v = node(a), node(b)
+        graph[u ^ 1].append(v)
+        graph[v ^ 1].append(u)
+
+    comp, _ = kosaraju_scc(graph)
+    answer = [False] * n
+    for i in range(n):
+        if comp[2 * i] == comp[2 * i + 1]:
+            return None
+        answer[i] = comp[2 * i] > comp[2 * i + 1]
+    return answer
+~~~
+
 ## 12.1. Tree traversal
 
 DFS/BFS để tìm parent, depth, subtree size. Với cây lớn Python nên dùng DFS stack.
+
+
+~~~python
+class TreeLCA:
+    def __init__(self, graph, root=0):
+        n = len(graph)
+        self.depth = [0] * n
+        self.tin = [0] * n
+        self.tout = [0] * n
+        self.order = []
+        parent = [-1] * n
+        parent[root] = root
+        timer = 0
+        stack = [(root, 0)]
+        self.tin[root] = timer
+        self.order.append(root)
+        timer += 1
+
+        while stack:
+            v, i = stack[-1]
+            if i < len(graph[v]):
+                to = graph[v][i]
+                stack[-1] = (v, i + 1)
+                if to == parent[v]:
+                    continue
+                parent[to] = v
+                self.depth[to] = self.depth[v] + 1
+                self.tin[to] = timer
+                self.order.append(to)
+                timer += 1
+                stack.append((to, 0))
+            else:
+                self.tout[v] = timer
+                stack.pop()
+
+        self.log = max(1, n.bit_length())
+        self.up = [parent]
+        for _ in range(1, self.log):
+            prev = self.up[-1]
+            self.up.append([prev[prev[v]] for v in range(n)])
+
+    def lca(self, a, b):
+        if self.depth[a] < self.depth[b]:
+            a, b = b, a
+        diff = self.depth[a] - self.depth[b]
+        for k in range(self.log):
+            if diff >> k & 1:
+                a = self.up[k][a]
+        if a == b:
+            return a
+        for k in range(self.log - 1, -1, -1):
+            if self.up[k][a] != self.up[k][b]:
+                a, b = self.up[k][a], self.up[k][b]
+        return self.up[0][a]
+~~~
 
 ## 12.2. Binary lifting / LCA
 
@@ -961,19 +2203,223 @@ Tiền xử lý `up[k][v]`, ancestor cách `2^k`. Truy vấn LCA `O(log n)`, ti�
 
 Gán `tin[v]`, `tout[v]`; subtree của v tương ứng đoạn liên tục trong thứ tự DFS. Dùng Fenwick/segment tree để truy vấn subtree.
 
+
+~~~python
+class TreeLCA:
+    def __init__(self, graph, root=0):
+        n = len(graph)
+        self.depth = [0] * n
+        self.tin = [0] * n
+        self.tout = [0] * n
+        self.order = []
+        parent = [-1] * n
+        parent[root] = root
+        timer = 0
+        stack = [(root, 0)]
+        self.tin[root] = timer
+        self.order.append(root)
+        timer += 1
+
+        while stack:
+            v, i = stack[-1]
+            if i < len(graph[v]):
+                to = graph[v][i]
+                stack[-1] = (v, i + 1)
+                if to == parent[v]:
+                    continue
+                parent[to] = v
+                self.depth[to] = self.depth[v] + 1
+                self.tin[to] = timer
+                self.order.append(to)
+                timer += 1
+                stack.append((to, 0))
+            else:
+                self.tout[v] = timer
+                stack.pop()
+
+        self.log = max(1, n.bit_length())
+        self.up = [parent]
+        for _ in range(1, self.log):
+            prev = self.up[-1]
+            self.up.append([prev[prev[v]] for v in range(n)])
+
+    def lca(self, a, b):
+        if self.depth[a] < self.depth[b]:
+            a, b = b, a
+        diff = self.depth[a] - self.depth[b]
+        for k in range(self.log):
+            if diff >> k & 1:
+                a = self.up[k][a]
+        if a == b:
+            return a
+        for k in range(self.log - 1, -1, -1):
+            if self.up[k][a] != self.up[k][b]:
+                a, b = self.up[k][a], self.up[k][b]
+        return self.up[0][a]
+~~~
+
 ## 12.4. Rerooting DP
 
 Tính đáp án cho mọi gốc bằng hai lượt:
 1. DP từ con lên cha.
 2. Truyền thông tin từ cha xuống con, loại đóng góp của chính nhánh con rồi thêm thông tin ngoài nhánh.
 
+
+~~~python
+def sum_distances_all_roots(graph, root=0):
+    n = len(graph)
+    parent = [-1] * n
+    depth = [0] * n
+    order = [root]
+    parent[root] = root
+    for v in order:
+        for to in graph[v]:
+            if to != parent[v]:
+                parent[to] = v
+                depth[to] = depth[v] + 1
+                order.append(to)
+
+    size = [1] * n
+    for v in reversed(order[1:]):
+        size[parent[v]] += size[v]
+
+    answer = [0] * n
+    answer[root] = sum(depth)
+    for v in order[1:]:
+        p = parent[v]
+        answer[v] = answer[p] + n - 2 * size[v]
+    return answer
+~~~
+
 ## 12.5. Heavy-Light Decomposition (HLD)
 
 Chia đường đi cây thành O(log n) chain nặng. Kết hợp segment tree để truy vấn/cập nhật trên path trong O(log² n) thường gặp.
 
+
+~~~python
+class HLDPathSum:
+    def __init__(self, graph, values, root=0):
+        n = len(graph)
+        self.graph = graph
+        self.parent = [-1] * n
+        self.depth = [0] * n
+        self.size = [1] * n
+        self.heavy = [-1] * n
+        self.parent[root] = root
+        order = [root]
+
+        for v in order:
+            for to in graph[v]:
+                if to != self.parent[v]:
+                    self.parent[to] = v
+                    self.depth[to] = self.depth[v] + 1
+                    order.append(to)
+
+        for v in reversed(order[1:]):
+            p = self.parent[v]
+            self.size[p] += self.size[v]
+            if (self.heavy[p] == -1 or
+                    self.size[v] > self.size[self.heavy[p]]):
+                self.heavy[p] = v
+
+        self.head = [0] * n
+        self.pos = [0] * n
+        timer = 0
+        chains = [(root, root)]
+        while chains:
+            start, chain_head = chains.pop()
+            v = start
+            while v != -1:
+                self.head[v] = chain_head
+                self.pos[v] = timer
+                timer += 1
+                for to in graph[v]:
+                    if self.parent[to] == v and to != self.heavy[v]:
+                        chains.append((to, to))
+                v = self.heavy[v]
+
+        self.bit = Fenwick(n)
+        for v, value in enumerate(values):
+            self.bit.add(self.pos[v], value)
+
+    def set_value(self, v, new_value):
+        current = self.bit.range_sum(self.pos[v], self.pos[v] + 1)
+        self.bit.add(self.pos[v], new_value - current)
+
+    def path_sum(self, u, v):
+        result = 0
+        while self.head[u] != self.head[v]:
+            if self.depth[self.head[u]] < self.depth[self.head[v]]:
+                u, v = v, u
+            h = self.head[u]
+            result += self.bit.range_sum(self.pos[h], self.pos[u] + 1)
+            u = self.parent[h]
+        if self.depth[u] > self.depth[v]:
+            u, v = v, u
+        return result + self.bit.range_sum(self.pos[u], self.pos[v] + 1)
+~~~
+
 ## 12.6. Centroid decomposition
 
 Chọn centroid, chia cây thành các thành phần nhỏ hơn một nửa, đệ quy. Dùng cho truy vấn khoảng cách, đếm cặp node, nearest marked node.
+
+
+~~~python
+class CentroidNearestMarked:
+    def __init__(self, graph):
+        self.graph = graph
+        n = len(graph)
+        self.removed = [False] * n
+        self.paths = [[] for _ in range(n)]
+        self.best = [float("inf")] * n
+        self._build(0)
+
+    def _build(self, start):
+        # Collect the current component iteratively.
+        parent = {start: -1}
+        order = [start]
+        for v in order:
+            for to in self.graph[v]:
+                if not self.removed[to] and to != parent[v]:
+                    parent[to] = v
+                    order.append(to)
+
+        size = {v: 1 for v in order}
+        for v in reversed(order[1:]):
+            size[parent[v]] += size[v]
+        total = len(order)
+        centroid = start
+        for v in order:
+            largest = total - size[v]
+            for to in self.graph[v]:
+                if not self.removed[to] and parent.get(to) == v:
+                    largest = max(largest, size[to])
+            if largest * 2 <= total:
+                centroid = v
+                break
+
+        # Record distance from every vertex in this component to centroid.
+        stack = [(centroid, -1, 0)]
+        while stack:
+            v, p, d = stack.pop()
+            self.paths[v].append((centroid, d))
+            for to in self.graph[v]:
+                if to != p and not self.removed[to]:
+                    stack.append((to, v, d + 1))
+
+        self.removed[centroid] = True
+        for to in self.graph[centroid]:
+            if not self.removed[to]:
+                self._build(to)
+
+    def mark(self, v):
+        for centroid, distance in self.paths[v]:
+            self.best[centroid] = min(self.best[centroid], distance)
+
+    def nearest(self, v):
+        return min((self.best[c] + d for c, d in self.paths[v]),
+                   default=float("inf"))
+~~~
 
 ## 12.7. Virtual tree
 
@@ -982,6 +2428,34 @@ Nén một tập node quan trọng thành cây nhỏ bằng DFS order + LCA. H�
 ---
 
 # 13. Hình học tính toán
+
+
+~~~python
+def build_virtual_tree(vertices, lca_structure):
+    if not vertices:
+        return [], []
+
+    tin = lca_structure.tin
+    tout = lca_structure.tout
+
+    def is_ancestor(u, v):
+        return tin[u] <= tin[v] and tout[v] <= tout[u]
+
+    nodes = sorted(set(vertices), key=lambda v: tin[v])
+    extra = [lca_structure.lca(nodes[i], nodes[i + 1])
+             for i in range(len(nodes) - 1)]
+    nodes = sorted(set(nodes + extra), key=lambda v: tin[v])
+
+    stack = []
+    edges = []
+    for v in nodes:
+        while stack and not is_ancestor(stack[-1], v):
+            stack.pop()
+        if stack:
+            edges.append((stack[-1], v))
+        stack.append(v)
+    return nodes, edges
+~~~
 
 ## 13.1. Điểm, khoảng cách, cross product
 
@@ -1000,6 +2474,15 @@ def cross(a, b, c):
 
 Dấu của cross product xác định trái/phải/thẳng hàng. Với tọa độ nguyên, giữ phép tính nguyên để tránh sai số.
 
+
+~~~python
+def cross(a, b, c):
+    return ((b[0] - a[0]) * (c[1] - a[1])
+            - (b[1] - a[1]) * (c[0] - a[0]))
+
+
+~~~
+
 ## 13.3. Segment intersection
 
 Cần xử lý riêng:
@@ -1008,25 +2491,178 @@ Cần xử lý riêng:
 - thẳng hàng và chồng lấn;
 - đoạn suy biến thành điểm.
 
+
+~~~python
+def segments_intersect(a, b, c, d):
+    o1, o2 = cross(a, b, c), cross(a, b, d)
+    o3, o4 = cross(c, d, a), cross(c, d, b)
+    if o1 == 0 and on_segment(a, b, c): return True
+    if o2 == 0 and on_segment(a, b, d): return True
+    if o3 == 0 and on_segment(c, d, a): return True
+    if o4 == 0 and on_segment(c, d, b): return True
+    return o1 * o2 < 0 and o3 * o4 < 0
+
+
+~~~
+
 ## 13.4. Polygon area
 
 Shoelace formula, O(n).
+
+
+~~~python
+def polygon_area2(points):
+    total = 0
+    for i, (x1, y1) in enumerate(points):
+        x2, y2 = points[(i + 1) % len(points)]
+        total += x1 * y2 - y1 * x2
+    return total  # signed double area
+~~~
 
 ## 13.5. Convex hull
 
 Monotonic chain, O(n log n). Phải quyết định có giữ điểm thẳng hàng trên biên hay chỉ giữ đỉnh cực biên.
 
+
+~~~python
+def convex_hull(points):
+    pts = sorted(set(points))
+    if len(pts) <= 1:
+        return pts
+
+    def build(seq):
+        hull = []
+        for p in seq:
+            while len(hull) >= 2:
+                a, b = hull[-2], hull[-1]
+                cross_value = ((b[0] - a[0]) * (p[1] - a[1])
+                               - (b[1] - a[1]) * (p[0] - a[0]))
+                if cross_value > 0:
+                    break
+                hull.pop()
+            hull.append(p)
+        return hull
+
+    lower = build(pts)
+    upper = build(reversed(pts))
+    return lower[:-1] + upper[:-1]
+~~~
+
 ## 13.6. Point in polygon
 
 Ray casting hoặc winding number. Xử lý điểm nằm trên biên trước.
+
+
+~~~python
+def point_in_polygon(point, polygon):
+    x, y = point
+    inside = False
+    n = len(polygon)
+    for i in range(n):
+        a, b = polygon[i], polygon[(i + 1) % n]
+        if on_segment(a, b, point):
+            return False, True
+        if (a[1] > y) != (b[1] > y):
+            side = cross(a, b, point)
+            if (b[1] > a[1] and side > 0) or (b[1] < a[1] and side < 0):
+                inside = not inside
+    return inside, False
+~~~
 
 ## 13.7. Closest pair of points
 
 Divide and conquer O(n log n), không so sánh mọi cặp O(n²) khi n lớn.
 
+
+~~~python
+def closest_pair_squared(points):
+    pts = sorted(points)
+    n = len(pts)
+    if n < 2:
+        return None
+    for i in range(1, n):
+        if pts[i] == pts[i - 1]:
+            return 0
+
+    def dist2(a, b):
+        return (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2
+
+    def solve(px):
+        if len(px) <= 3:
+            best = float("inf")
+            for i in range(len(px)):
+                for j in range(i + 1, len(px)):
+                    best = min(best, dist2(px[i], px[j]))
+            return best, sorted(px, key=lambda p: p[1])
+
+        mid = len(px) // 2
+        mid_x = px[mid][0]
+        left_best, left_y = solve(px[:mid])
+        right_best, right_y = solve(px[mid:])
+        best = min(left_best, right_best)
+
+        merged = []
+        i = j = 0
+        while i < len(left_y) and j < len(right_y):
+            if left_y[i][1] <= right_y[j][1]:
+                merged.append(left_y[i])
+                i += 1
+            else:
+                merged.append(right_y[j])
+                j += 1
+        merged.extend(left_y[i:])
+        merged.extend(right_y[j:])
+
+        strip = [p for p in merged if (p[0] - mid_x) ** 2 < best]
+        for i in range(len(strip)):
+            for j in range(i + 1, min(i + 8, len(strip))):
+                if (strip[j][1] - strip[i][1]) ** 2 >= best:
+                    break
+                best = min(best, dist2(strip[i], strip[j]))
+        return best, merged
+
+    return solve(pts)[0]
+~~~
+
 ## 13.8. Rotating calipers
 
 Dùng trên convex polygon/hull cho đường kính, cặp điểm xa nhất, bề rộng và một số bài tiếp tuyến.
+
+
+~~~python
+def convex_diameter_squared(hull):
+    n = len(hull)
+    if n <= 1:
+        return 0
+    if n == 2:
+        return ((hull[0][0] - hull[1][0]) ** 2
+                + (hull[0][1] - hull[1][1]) ** 2)
+
+    def area2(a, b, c):
+        return ((b[0] - a[0]) * (c[1] - a[1])
+                - (b[1] - a[1]) * (c[0] - a[0]))
+
+    def dist2(a, b):
+        return ((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2)
+
+    j = 1
+    best = 0
+    for i in range(n):
+        ni = (i + 1) % n
+        current_area = abs(area2(hull[i], hull[ni], hull[j]))
+        next_area = abs(area2(hull[i], hull[ni], hull[(j + 1) % n]))
+        while next_area > current_area:
+            j = (j + 1) % n
+            current_area = next_area
+            next_area = abs(area2(hull[i], hull[ni], hull[(j + 1) % n]))
+        best = max(best, dist2(hull[i], hull[j]),
+                   dist2(hull[ni], hull[j]))
+        if next_area == current_area:
+            nxt = (j + 1) % n
+            best = max(best, dist2(hull[i], hull[nxt]),
+                       dist2(hull[ni], hull[nxt]))
+    return best
+~~~
 
 ## 13.9. Sweep line và geometry nâng cao
 
@@ -1057,6 +2693,58 @@ Giải các phần con độc lập, rồi kết hợp. Ví dụ merge sort, clo
 
 Sắp xếp truy vấn đoạn theo block của đầu trái và di chuyển hai đầu, thường O((N+Q)√N) với add/remove O(1). Dùng khi không có cấu trúc dữ liệu online đơn giản.
 
+
+~~~python
+from math import isqrt
+
+
+def mo_distinct_count(a, queries):
+    vals = {x: i for i, x in enumerate(sorted(set(a)))}
+    arr = [vals[x] for x in a]
+    n, q = len(a), len(queries)
+    block = max(1, isqrt(max(1, n)))
+    order = sorted(
+        range(q),
+        key=lambda i: (queries[i][0] // block,
+                       queries[i][1] if (queries[i][0] // block) % 2 == 0
+                       else -queries[i][1])
+    )
+    freq = [0] * len(vals)
+    left = right = distinct = 0
+    ans = [0] * q
+
+    def add(i):
+        nonlocal distinct
+        x = arr[i]
+        if freq[x] == 0:
+            distinct += 1
+        freq[x] += 1
+
+    def remove(i):
+        nonlocal distinct
+        x = arr[i]
+        freq[x] -= 1
+        if freq[x] == 0:
+            distinct -= 1
+
+    for qi in order:
+        ql, qr = queries[qi]
+        while left > ql:
+            left -= 1
+            add(left)
+        while right < qr:
+            add(right)
+            right += 1
+        while left < ql:
+            remove(left)
+            left += 1
+        while right > qr:
+            right -= 1
+            remove(right)
+        ans[qi] = distinct
+    return ans
+~~~
+
 ## 14.3. Offline queries
 
 Đọc toàn bộ truy vấn, sắp xếp theo một thứ tự thuận lợi rồi trả lời cùng một lượt. Ví dụ sweep line, DSU offline, parallel binary search.
@@ -1065,13 +2753,103 @@ Sắp xếp truy vấn đoạn theo block của đầu trái và di chuyển hai
 
 Chạy binary search đồng thời cho nhiều truy vấn, gom các truy vấn có cùng mid để xử lý offline. Thường kết hợp DSU hoặc cấu trúc dữ liệu có thể rollback.
 
+
+~~~python
+def parallel_binary_search(low, high, evaluate_batch):
+    low, high = low[:], high[:]
+    q = len(low)
+    while True:
+        buckets = {}
+        for i in range(q):
+            if high[i] - low[i] > 1:
+                mid = (low[i] + high[i]) // 2
+                buckets.setdefault(mid, []).append(i)
+        if not buckets:
+            return high
+        for mid in sorted(buckets):
+            result = evaluate_batch(mid, buckets[mid])
+            for i in buckets[mid]:
+                if result[i]:
+                    high[i] = mid
+                else:
+                    low[i] = mid
+~~~
+
 ## 14.5. Rollback DSU
 
 DSU không path compression (hoặc biến thể kiểm soát được), lưu lịch sử thay đổi để undo. Dùng trong divide-and-conquer trên thời gian và dynamic connectivity offline.
 
+
+~~~python
+class RollbackDSU:
+    def __init__(self, n):
+        self.parent = list(range(n))
+        self.size = [1] * n
+        self.history = []
+
+    def find(self, x):
+        while self.parent[x] != x:
+            x = self.parent[x]
+        return x
+
+    def snapshot(self):
+        return len(self.history)
+
+    def union(self, a, b):
+        a, b = self.find(a), self.find(b)
+        if a == b:
+            self.history.append(None)
+            return False
+        if self.size[a] < self.size[b]:
+            a, b = b, a
+        self.history.append((b, a, self.size[a]))
+        self.parent[b] = a
+        self.size[a] += self.size[b]
+        return True
+
+    def rollback(self, snap):
+        while len(self.history) > snap:
+            change = self.history.pop()
+            if change is not None:
+                b, a, old_size = change
+                self.parent[b] = b
+                self.size[a] = old_size
+~~~
+
 ## 14.6. Randomization
 
 Randomized hashing, treap, randomized pivot. Cần phân biệt kỳ vọng với worst-case; tránh phụ thuộc seed cố định dễ bị hack trong contest adversarial.
+
+
+~~~python
+import random
+
+
+def quickselect(a, k):
+    if not 0 <= k < len(a):
+        raise IndexError("k is outside the array")
+    a = list(a)
+    left, right = 0, len(a) - 1
+    while left <= right:
+        pivot = a[random.randrange(left, right + 1)]
+        i, j = left, right
+        while i <= j:
+            while a[i] < pivot:
+                i += 1
+            while a[j] > pivot:
+                j -= 1
+            if i <= j:
+                a[i], a[j] = a[j], a[i]
+                i += 1
+                j -= 1
+        if k <= j:
+            right = j
+        elif k >= i:
+            left = i
+        else:
+            return a[k]
+    return a[k]
+~~~
 
 ## 14.7. Game theory
 
@@ -1080,6 +2858,26 @@ Randomized hashing, treap, randomized pivot. Cần phân biệt kỳ vọng vớ
 - Grundy number cho impartial games.
 - DP trạng thái trò chơi.
 - Winning/losing positions.
+
+
+~~~python
+def nim_winner(heaps):
+    xor_sum = 0
+    for size in heaps:
+        xor_sum ^= size
+    return "First" if xor_sum else "Second"
+
+
+def grundy_numbers(max_n, moves):
+    grundy = [0] * (max_n + 1)
+    for n in range(1, max_n + 1):
+        reachable = {grundy[n - move] for move in moves if move <= n}
+        mex = 0
+        while mex in reachable:
+            mex += 1
+        grundy[n] = mex
+    return grundy
+~~~
 
 ## 14.8. String/graph/geometry data structures
 
@@ -1422,7 +3220,7 @@ Cho ma trận và truy vấn tổng hình chữ nhật, chỉ số 1-based.
 >
 > **Important:** There is no universally optimal algorithm. The best choice depends on constraints, input structure, query types, memory limits, and time limits. Each technique should be selected only when its assumptions are satisfied.
 >
-> **Implementation companion:** topics that need a standalone implementation are linked to the [Python Code Cookbook](competitive-programming-code-cookbook.md), covering number theory, strings, dynamic programming, data structures, graphs, trees, geometry, and offline queries.
+> **Implementation companion:** topics that need a standalone implementation are linked to the [implementation appendix](#phụ-lục-code-bổ-sung--additional-implementation-appendix), covering number theory, strings, dynamic programming, data structures, graphs, trees, geometry, and offline queries.
 >
 > **History policy:** confirmed previously discussed problems are listed separately from newly authored exercises. The handbook does not claim that every included algorithm was part of the user's earlier study history.
 
@@ -1732,6 +3530,26 @@ Topics to recognize:
 
 # 3. Strings and Text Algorithms
 
+
+~~~python
+def extended_gcd(a, b):
+    if b == 0:
+        return abs(a), (1 if a >= 0 else -1), 0
+    g, x1, y1 = extended_gcd(b, a % b)
+    return g, y1, x1 - (a // b) * y1
+
+
+def crt_pair(a, m, b, n):
+    # x = a (mod m), x = b (mod n), with m,n > 0
+    g, x, _ = extended_gcd(m, n)
+    delta = b - a
+    if delta % g:
+        return None
+    modulus = m // g * n
+    k = (delta // g * x) % (n // g)
+    return (a + m * k) % modulus, modulus
+~~~
+
 ## 3.1. Basic operations
 
 ```python
@@ -1799,6 +3617,22 @@ def z_function(s):
 
 Rolling hash supports fast substring comparisons but has collision risk. For deterministic correctness, prefer KMP, Z-function, or suffix structures where appropriate. Double hashing reduces, but does not mathematically eliminate, collision risk.
 
+
+~~~python
+class RollingHash:
+    def __init__(self, s, base=911382323, mod=1_000_000_007):
+        self.mod = mod
+        self.power = [1] * (len(s) + 1)
+        self.pref = [0] * (len(s) + 1)
+        for i, ch in enumerate(s):
+            self.power[i + 1] = self.power[i] * base % mod
+            self.pref[i + 1] = (self.pref[i] * base + ord(ch)) % mod
+
+    def get(self, left, right):
+        return (self.pref[right] -
+                self.pref[left] * self.power[right - left]) % self.mod
+~~~
+
 ## 3.5. Trie
 
 ```python
@@ -1844,6 +3678,88 @@ class Trie:
 ---
 
 # 4. Arrays, Sorting, Searching, and Range Techniques
+
+
+~~~python
+def suffix_array(s):
+    n = len(s)
+    sa = list(range(n))
+    rank = [ord(ch) for ch in s]
+    k = 1
+    while k < n:
+        sa.sort(key=lambda i: (rank[i], rank[i + k] if i + k < n else -1))
+        new_rank = [0] * n
+        for j in range(1, n):
+            a, b = sa[j - 1], sa[j]
+            prev = (rank[a], rank[a + k] if a + k < n else -1)
+            cur = (rank[b], rank[b + k] if b + k < n else -1)
+            new_rank[b] = new_rank[a] + (prev != cur)
+        rank = new_rank
+        if rank[sa[-1]] == n - 1:
+            break
+        k *= 2
+    return sa
+~~~
+
+~~~python
+def longest_palindrome_length(s):
+    # Unique object sentinels avoid collisions with input characters.
+    left_sentinel, separator, right_sentinel = object(), object(), object()
+    t = [left_sentinel, separator]
+    for ch in s:
+        t.extend((ch, separator))
+    t.append(right_sentinel)
+
+    p = [0] * len(t)
+    center = right = best = 0
+    for i in range(1, len(t) - 1):
+        mirror = 2 * center - i
+        if i < right:
+            p[i] = min(right - i, p[mirror])
+        while t[i + 1 + p[i]] == t[i - 1 - p[i]]:
+            p[i] += 1
+        if i + p[i] > right:
+            center, right = i, i + p[i]
+        best = max(best, p[i])
+    return best
+~~~
+
+~~~python
+def count_distinct_substrings(s):
+    transitions = [{}]
+    link = [-1]
+    length = [0]
+    last = 0
+
+    for ch in s:
+        cur = len(transitions)
+        transitions.append({})
+        length.append(length[last] + 1)
+        link.append(0)
+        p = last
+        while p != -1 and ch not in transitions[p]:
+            transitions[p][ch] = cur
+            p = link[p]
+        if p == -1:
+            link[cur] = 0
+        else:
+            q = transitions[p][ch]
+            if length[p] + 1 == length[q]:
+                link[cur] = q
+            else:
+                clone = len(transitions)
+                transitions.append(transitions[q].copy())
+                length.append(length[p] + 1)
+                link.append(link[q])
+                while p != -1 and transitions[p].get(ch) == q:
+                    transitions[p][ch] = clone
+                    p = link[p]
+                link[q] = link[cur] = clone
+        last = cur
+
+    return sum(length[v] - length[link[v]]
+               for v in range(1, len(length)))
+~~~
 
 ## 4.1. Sorting
 
@@ -1904,13 +3820,83 @@ def rectangle_sum(x1, y1, x2, y2):  # 1-based inclusive
 
 Use two pointers when a monotonic structure allows each pointer to move in only one direction. A classic example is finding a pair with a target sum in a sorted array.
 
+
+~~~python
+def two_sum_sorted(a, target):
+    left, right = 0, len(a) - 1
+    while left < right:
+        total = a[left] + a[right]
+        if total == target:
+            return left, right
+        if total < target:
+            left += 1
+        else:
+            right -= 1
+    return None
+
+
+def longest_window_sum_at_most_k(a, k):
+    left = total = best = 0
+    for right, value in enumerate(a):
+        total += value
+        while left <= right and total > k:
+            total -= a[left]
+            left += 1
+        best = max(best, right - left + 1)
+    return best
+~~~
+
 ## 4.7. Sliding window
 
 Use a sliding window for contiguous subarrays when the window can be expanded or contracted while maintaining the required condition. For sums with non-negative elements, the window condition is monotonic. With negative values, prefix sums combined with a hash map or monotonic deque are often needed.
 
+
+~~~python
+from collections import deque
+
+
+def sliding_window_minimum(a, k):
+    if not 1 <= k <= len(a):
+        raise ValueError("k must be between 1 and len(a)")
+    dq = deque()
+    result = []
+    for i, value in enumerate(a):
+        while dq and dq[0] <= i - k:
+            dq.popleft()
+        while dq and a[dq[-1]] >= value:
+            dq.pop()
+        dq.append(i)
+        if i >= k - 1:
+            result.append(a[dq[0]])
+    return result
+~~~
+
 ## 4.8. Meet in the middle
 
 For `N` around 40, split the array into two halves, enumerate subset sums (`2^(N/2)`), and combine them using binary search or two pointers. This bridges full brute force and sum-indexed DP.
+
+
+~~~python
+from bisect import bisect_left
+
+
+def subset_sums(values):
+    sums = [0]
+    for value in values:
+        sums += [x + value for x in sums]
+    return sums
+
+
+def subset_sum_exists(a, target):
+    mid = len(a) // 2
+    left = subset_sums(a[:mid])
+    right = sorted(subset_sums(a[mid:]))
+    for x in left:
+        pos = bisect_left(right, target - x)
+        if pos < len(right) and right[pos] == target - x:
+            return True
+    return False
+~~~
 
 ## 4.9. Coordinate compression
 
@@ -1929,6 +3915,25 @@ Sort events by coordinate or time and scan in one direction while maintaining th
 ---
 
 # 5. Hashing and Frequency Counting
+
+
+~~~python
+def max_overlapping_intervals(intervals):
+    events = []
+    for start, end in intervals:
+        if start > end:
+            raise ValueError("start must not exceed end")
+        if start == end:
+            continue  # Empty half-open interval.
+        events.append((start, 1))
+        events.append((end, -1))
+    events.sort()
+    active = best = 0
+    for _, delta in events:
+        active += delta
+        best = max(best, active)
+    return best
+~~~
 
 ## 5.1. Frequency map
 
@@ -1972,6 +3977,20 @@ Hash-table operations are O(1) on average, not an unconditional worst-case guara
 
 Sort by finishing time and repeatedly select the earliest-finishing compatible activity. Complexity: `O(n log n)`.
 
+
+~~~python
+import heapq
+
+def activity_selection(intervals):
+    chosen = []
+    for start, end in sorted(intervals, key=lambda item: item[1]):
+        if not chosen or start >= chosen[-1][1]:
+            chosen.append((start, end))
+    return chosen
+
+
+~~~
+
 ## 6.2. Merge intervals
 
 ```python
@@ -1991,6 +4010,23 @@ Whether touching intervals should be merged depends on the statement's interval 
 ## 6.3. Huffman coding
 
 Repeatedly merge the two smallest weights using a min-heap. Complexity: `O(n log n)`.
+
+
+~~~python
+import heapq
+
+def huffman_cost(weights):
+    heap = list(weights)
+    heapq.heapify(heap)
+    total = 0
+    while len(heap) > 1:
+        a = heapq.heappop(heap)
+        b = heapq.heappop(heap)
+        merged = a + b
+        total += merged
+        heapq.heappush(heap, merged)
+    return total
+~~~
 
 ## 6.4. Proving a greedy algorithm
 
@@ -2040,6 +4076,33 @@ Examples:
 - find the minimum speed or time required;
 - search for a feasibility threshold in scheduling problems.
 
+
+~~~python
+def first_true(lo, hi, feasible):
+    if not feasible(hi):
+        raise ValueError("No feasible answer in the search interval")
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if feasible(mid):
+            hi = mid
+        else:
+            lo = mid + 1
+    return lo
+
+
+def sqrt_binary_search(target, iterations=100):
+    if target < 0:
+        raise ValueError("target must be non-negative")
+    lo, hi = 0.0, max(1.0, target)
+    for _ in range(iterations):
+        mid = (lo + hi) / 2
+        if mid * mid >= target:
+            hi = mid
+        else:
+            lo = mid
+    return hi
+~~~
+
 ## 7.4. Floating-point binary search
 
 Stop after a fixed number of iterations or when `hi - lo <= eps`. Handle numerical precision and boundary conditions carefully.
@@ -2047,6 +4110,21 @@ Stop after a fixed number of iterations or when `hi - lo <= eps`. Handle numeric
 ---
 
 # 8. Dynamic Programming
+
+
+~~~python
+def sqrt_binary_search(target, iterations=100):
+    if target < 0:
+        raise ValueError("target must be non-negative")
+    lo, hi = 0.0, max(1.0, target)
+    for _ in range(iterations):
+        mid = (lo + hi) / 2
+        if mid * mid >= target:
+            hi = mid
+        else:
+            lo = mid
+    return hi
+~~~
 
 ## 8.1. Define states precisely
 
@@ -2093,25 +4171,142 @@ Complexity: `O(n log n)`. This computes the length. To reconstruct an actual sub
 
 The standard DP takes `O(nm)` time. For larger strings, consider bitset optimization, Hunt–Szymanski when matching character pairs are sparse, or specialized algorithms.
 
+
+~~~python
+def lcs_length(a, b):
+    if len(b) > len(a):
+        a, b = b, a
+    dp = [0] * (len(b) + 1)
+    for x in a:
+        previous = 0
+        for j, y in enumerate(b, 1):
+            old = dp[j]
+            dp[j] = previous + 1 if x == y else max(dp[j], dp[j - 1])
+            previous = old
+    return dp[-1]
+
+
+~~~
+
 ## 8.6. Edit distance
 
 The standard DP takes `O(nm)` time. Memory can be reduced to `O(min(n,m))` when only the distance is required and no edit script must be reconstructed.
+
+
+~~~python
+def edit_distance(a, b):
+    if len(b) > len(a):
+        a, b = b, a
+    dp = list(range(len(b) + 1))
+    for i, x in enumerate(a, 1):
+        cur = [i] + [0] * len(b)
+        for j, y in enumerate(b, 1):
+            cost = 0 if x == y else 1
+            cur[j] = min(dp[j] + 1, cur[j - 1] + 1, dp[j - 1] + cost)
+        dp = cur
+    return dp[-1]
+~~~
 
 ## 8.7. Interval DP
 
 States often have the form `dp[l][r]`, considering a split point k. Examples include matrix chain multiplication, merge-stones problems, and palindrome partitioning.
 
+
+~~~python
+def matrix_chain_min_cost(p):
+    n = len(p) - 1
+    if n <= 1:
+        return 0
+    inf = float("inf")
+    dp = [[0] * n for _ in range(n)]
+    for length in range(2, n + 1):
+        for left in range(n - length + 1):
+            right = left + length - 1
+            dp[left][right] = inf
+            for mid in range(left, right):
+                cost = (dp[left][mid] + dp[mid + 1][right]
+                        + p[left] * p[mid + 1] * p[right + 1])
+                dp[left][right] = min(dp[left][right], cost)
+    return dp[0][n - 1]
+~~~
+
 ## 8.8. Tree DP
 
 Compute subtree states in postorder. Each node combines information from its children. Distinguish ordinary rooted-tree DP from rerooting DP.
+
+
+~~~python
+def tree_max_independent_set(weights, graph, root=0):
+    n = len(weights)
+    parent = [-1] * n
+    order = [root]
+    parent[root] = root
+    for v in order:
+        for to in graph[v]:
+            if to != parent[v]:
+                parent[to] = v
+                order.append(to)
+
+    take = [0] * n
+    skip = [0] * n
+    for v in reversed(order):
+        take[v] = weights[v]
+        for to in graph[v]:
+            if parent[to] == v:
+                take[v] += skip[to]
+                skip[v] += max(take[to], skip[to])
+    return max(take[root], skip[root])
+~~~
 
 ## 8.9. Bitmask DP
 
 Use `dp[mask]` or `dp[mask][last]`. Common applications include TSP, assignment, and subset partitioning when N is small.
 
+
+~~~python
+def assignment_min_cost(cost):
+    n = len(cost)
+    dp = [float("inf")] * (1 << n)
+    dp[0] = 0
+    for mask in range(1 << n):
+        worker = mask.bit_count()
+        if worker == n:
+            continue
+        for job in range(n):
+            if not (mask >> job) & 1:
+                nxt = mask | (1 << job)
+                dp[nxt] = min(dp[nxt], dp[mask] + cost[worker][job])
+    return dp[-1]
+~~~
+
 ## 8.10. Digit DP
 
 Count integers in `[0, X]` satisfying digit constraints. Typical state dimensions include position, `tight`, `started`, and additional properties such as digit sum or frequency.
+
+
+~~~python
+from functools import lru_cache
+
+
+def count_no_consecutive_ones(x):
+    if x < 0:
+        return 0
+    bits = bin(x)[2:]
+
+    @lru_cache(None)
+    def dp(pos, tight, previous_one):
+        if pos == len(bits):
+            return 1
+        limit = int(bits[pos]) if tight else 1
+        total = 0
+        for bit in range(limit + 1):
+            if previous_one and bit:
+                continue
+            total += dp(pos + 1, tight and bit == limit, bit == 1)
+        return total
+
+    return dp(0, True, False)
+~~~
 
 ## 8.11. DP optimizations
 
@@ -2161,13 +4356,105 @@ Enumerating every submask of every mask may take `O(3^N)` time.
 - Queue: BFS.
 - Deque: sliding-window minimum/maximum and 0-1 BFS.
 
+
+~~~python
+from collections import deque
+import heapq
+
+### Stack: append / pop at the end, amortized O(1).
+stack = []
+stack.append(10)
+stack.append(20)
+top = stack.pop()
+
+### Queue: append at the right, pop from the left, O(1).
+queue = deque([1, 2])
+queue.append(3)
+first = queue.popleft()
+
+### Deque: efficient operations at both ends.
+dq = deque([2, 3])
+dq.appendleft(1)
+dq.append(4)
+leftmost = dq.popleft()
+rightmost = dq.pop()
+
+### Min-heap: push and pop take O(log n).
+heap = [7, 2, 5]
+heapq.heapify(heap)
+heapq.heappush(heap, 1)
+smallest = heapq.heappop(heap)
+~~~
+
+~~~python
+from collections import deque
+
+
+def sliding_window_minimum(a, k):
+    if not 1 <= k <= len(a):
+        raise ValueError("k must be between 1 and len(a)")
+    dq = deque()
+    result = []
+    for i, value in enumerate(a):
+        while dq and dq[0] <= i - k:
+            dq.popleft()
+        while dq and a[dq[-1]] >= value:
+            dq.pop()
+        dq.append(i)
+        if i >= k - 1:
+            result.append(a[dq[0]])
+    return result
+~~~
+
 ## 10.2. Heap
 
 Python's `heapq` is a min-heap. Applications include Dijkstra, scheduling, k smallest/largest elements, and Huffman coding.
 
+
+~~~python
+from collections import deque
+import heapq
+
+# Stack: append / pop at the end, amortized O(1).
+stack = []
+stack.append(10)
+stack.append(20)
+top = stack.pop()
+
+# Queue: append at the right, pop from the left, O(1).
+queue = deque([1, 2])
+queue.append(3)
+first = queue.popleft()
+
+# Deque: efficient operations at both ends.
+dq = deque([2, 3])
+dq.appendleft(1)
+dq.append(4)
+leftmost = dq.popleft()
+rightmost = dq.pop()
+
+# Min-heap: push and pop take O(log n).
+heap = [7, 2, 5]
+heapq.heapify(heap)
+heapq.heappush(heap, 1)
+smallest = heapq.heappop(heap)
+~~~
+
 ## 10.3. Monotonic stack
 
 Each element enters and leaves the stack at most once, giving O(n) total time. Applications include next greater/smaller element, largest histogram rectangle, and contribution counting.
+
+
+~~~python
+def next_greater_values(a):
+    ans = [-1] * len(a)
+    stack = []
+    for i, value in enumerate(a):
+        while stack and a[stack[-1]] < value:
+            ans[stack.pop()] = value
+        stack.append(i)
+    return ans
+~~~
 
 ## 10.4. Disjoint Set Union
 
@@ -2200,21 +4487,238 @@ Path compression and union by size/rank provide amortized `O(α(n))` operations.
 
 Supports point updates, prefix sums, and range sums in `O(log n)`. It can also count inversions after coordinate compression.
 
+
+~~~python
+class Fenwick:
+    def __init__(self, n):
+        self.n = n
+        self.bit = [0] * (n + 1)
+
+    def add(self, index, delta):
+        i = index + 1
+        while i <= self.n:
+            self.bit[i] += delta
+            i += i & -i
+
+    def prefix_sum(self, end):
+        result = 0
+        i = end
+        while i:
+            result += self.bit[i]
+            i -= i & -i
+        return result
+
+    def range_sum(self, left, right):
+        return self.prefix_sum(right) - self.prefix_sum(left)
+~~~
+
 ## 10.6. Segment Tree
 
 Supports range queries and point updates in `O(log n)`. The merge operation must be associative, such as sum, min, max, or gcd.
+
+
+~~~python
+class LazySegmentTree:
+    def __init__(self, values):
+        self.n = len(values)
+        self.tree = [0] * max(1, 4 * self.n)
+        self.lazy = [0] * max(1, 4 * self.n)
+        if self.n:
+            self._build(1, 0, self.n, values)
+
+    def _build(self, v, l, r, a):
+        if r - l == 1:
+            self.tree[v] = a[l]
+            return
+        m = (l + r) // 2
+        self._build(v * 2, l, m, a)
+        self._build(v * 2 + 1, m, r, a)
+        self.tree[v] = self.tree[v * 2] + self.tree[v * 2 + 1]
+
+    def _apply(self, v, l, r, x):
+        self.tree[v] += (r - l) * x
+        self.lazy[v] += x
+
+    def _push(self, v, l, r):
+        if self.lazy[v] and r - l > 1:
+            m = (l + r) // 2
+            self._apply(v * 2, l, m, self.lazy[v])
+            self._apply(v * 2 + 1, m, r, self.lazy[v])
+            self.lazy[v] = 0
+
+    def add(self, ql, qr, x):
+        if not (0 <= ql <= qr <= self.n):
+            raise IndexError("invalid range")
+        if ql < qr:
+            self._add(1, 0, self.n, ql, qr, x)
+
+    def _add(self, v, l, r, ql, qr, x):
+        if ql <= l and r <= qr:
+            self._apply(v, l, r, x)
+            return
+        self._push(v, l, r)
+        m = (l + r) // 2
+        if ql < m:
+            self._add(v * 2, l, m, ql, qr, x)
+        if m < qr:
+            self._add(v * 2 + 1, m, r, ql, qr, x)
+        self.tree[v] = self.tree[v * 2] + self.tree[v * 2 + 1]
+
+    def sum(self, ql, qr):
+        if not (0 <= ql <= qr <= self.n):
+            raise IndexError("invalid range")
+        return self._sum(1, 0, self.n, ql, qr) if ql < qr else 0
+
+    def _sum(self, v, l, r, ql, qr):
+        if ql <= l and r <= qr:
+            return self.tree[v]
+        self._push(v, l, r)
+        m = (l + r) // 2
+        ans = 0
+        if ql < m:
+            ans += self._sum(v * 2, l, m, ql, qr)
+        if m < qr:
+            ans += self._sum(v * 2 + 1, m, r, ql, qr)
+        return ans
+~~~
 
 ## 10.7. Lazy Propagation
 
 Store a lazy tag at a node to postpone applying an update to its children. Range updates and range queries are commonly supported in `O(log n)`, but tag composition depends on the update operation.
 
+
+~~~python
+class LazySegmentTree:
+    def __init__(self, values):
+        self.n = len(values)
+        self.tree = [0] * max(1, 4 * self.n)
+        self.lazy = [0] * max(1, 4 * self.n)
+        if self.n:
+            self._build(1, 0, self.n, values)
+
+    def _build(self, v, l, r, a):
+        if r - l == 1:
+            self.tree[v] = a[l]
+            return
+        m = (l + r) // 2
+        self._build(v * 2, l, m, a)
+        self._build(v * 2 + 1, m, r, a)
+        self.tree[v] = self.tree[v * 2] + self.tree[v * 2 + 1]
+
+    def _apply(self, v, l, r, x):
+        self.tree[v] += (r - l) * x
+        self.lazy[v] += x
+
+    def _push(self, v, l, r):
+        if self.lazy[v] and r - l > 1:
+            m = (l + r) // 2
+            self._apply(v * 2, l, m, self.lazy[v])
+            self._apply(v * 2 + 1, m, r, self.lazy[v])
+            self.lazy[v] = 0
+
+    def add(self, ql, qr, x):
+        if not (0 <= ql <= qr <= self.n):
+            raise IndexError("invalid range")
+        if ql < qr:
+            self._add(1, 0, self.n, ql, qr, x)
+
+    def _add(self, v, l, r, ql, qr, x):
+        if ql <= l and r <= qr:
+            self._apply(v, l, r, x)
+            return
+        self._push(v, l, r)
+        m = (l + r) // 2
+        if ql < m:
+            self._add(v * 2, l, m, ql, qr, x)
+        if m < qr:
+            self._add(v * 2 + 1, m, r, ql, qr, x)
+        self.tree[v] = self.tree[v * 2] + self.tree[v * 2 + 1]
+
+    def sum(self, ql, qr):
+        if not (0 <= ql <= qr <= self.n):
+            raise IndexError("invalid range")
+        return self._sum(1, 0, self.n, ql, qr) if ql < qr else 0
+
+    def _sum(self, v, l, r, ql, qr):
+        if ql <= l and r <= qr:
+            return self.tree[v]
+        self._push(v, l, r)
+        m = (l + r) // 2
+        ans = 0
+        if ql < m:
+            ans += self._sum(v * 2, l, m, ql, qr)
+        if m < qr:
+            ans += self._sum(v * 2 + 1, m, r, ql, qr)
+        return ans
+~~~
+
 ## 10.8. Sparse Table
 
 For a static array with no updates, idempotent operations such as min, max, and gcd can be queried in O(1) after O(n log n) preprocessing. The overlapping sparse-table trick does not provide O(1) range sums because addition is not idempotent.
 
+
+~~~python
+class SparseTableMin:
+    def __init__(self, a):
+        if not a:
+            raise ValueError("array must not be empty")
+        n = len(a)
+        self.logs = [0] * (n + 1)
+        for i in range(2, n + 1):
+            self.logs[i] = self.logs[i // 2] + 1
+        self.st = [a[:]]
+        k = 1
+        while (1 << k) <= n:
+            prev = self.st[-1]
+            span = 1 << (k - 1)
+            self.st.append([
+                min(prev[i], prev[i + span])
+                for i in range(n - (1 << k) + 1)
+            ])
+            k += 1
+
+    def query(self, left, right):
+        if not (0 <= left < right <= len(self.st[0])):
+            raise IndexError("invalid or empty range")
+        k = self.logs[right - left]
+        return min(self.st[k][left],
+                   self.st[k][right - (1 << k)])
+~~~
+
 ## 10.9. Square-root decomposition
 
 Partition the array into blocks of approximately √n elements. It is relatively easy to implement and useful when the query/update structure fits block processing.
+
+
+~~~python
+from math import isqrt
+
+
+class SqrtRangeSum:
+    def __init__(self, a):
+        self.a = list(a)
+        self.block = max(1, isqrt(len(a)) + 1)
+        self.sums = [0] * ((len(a) + self.block - 1) // self.block)
+        for i, x in enumerate(a):
+            self.sums[i // self.block] += x
+
+    def add(self, i, delta):
+        self.a[i] += delta
+        self.sums[i // self.block] += delta
+
+    def query(self, left, right):
+        result = 0
+        while left < right and left % self.block:
+            result += self.a[left]
+            left += 1
+        while left + self.block <= right:
+            result += self.sums[left // self.block]
+            left += self.block
+        while left < right:
+            result += self.a[left]
+            left += 1
+        return result
+~~~
 
 ## 10.10. Ordered sets and order statistics
 
@@ -2227,6 +4731,42 @@ Python has no built-in balanced ordered set. Options include:
 ---
 
 # 11. Graph Algorithms
+
+
+~~~python
+from bisect import bisect_left
+
+
+class OrderStatisticMultiset:
+    def __init__(self, possible_values):
+        self.values = sorted(set(possible_values))
+        self.bit = Fenwick(len(self.values))
+        self.size = 0
+
+    def add(self, value, delta=1):
+        i = bisect_left(self.values, value)
+        if i == len(self.values) or self.values[i] != value:
+            raise ValueError("value was not included in compression")
+        current = self.bit.range_sum(i, i + 1)
+        if current + delta < 0:
+            raise ValueError("cannot remove a missing element")
+        self.bit.add(i, delta)
+        self.size += delta
+
+    def kth(self, k):
+        # 0-based order statistic
+        if not 0 <= k < self.size:
+            raise IndexError("k is outside the multiset")
+        idx = 0
+        step = 1 << (len(self.values).bit_length() - 1)
+        while step:
+            nxt = idx + step
+            if nxt <= len(self.values) and self.bit.bit[nxt] <= k:
+                idx = nxt
+                k -= self.bit.bit[nxt]
+            step >>= 1
+        return self.values[idx]
+~~~
 
 ## 11.1. Graph representation
 
@@ -2277,6 +4817,29 @@ def bfs(s, adj):
 
 Use it when every edge weight is either 0 or 1. Push a vertex to the front of the deque for a zero-weight edge and to the back for a one-weight edge.
 
+
+~~~python
+from collections import deque
+
+def zero_one_bfs(graph, source):
+    inf = 10**30
+    dist = [inf] * len(graph)
+    dist[source] = 0
+    dq = deque([source])
+    while dq:
+        v = dq.popleft()
+        for to, w in graph[v]:
+            if w not in (0, 1):
+                raise ValueError("edge weights must be 0 or 1")
+            nd = dist[v] + w
+            if nd < dist[to]:
+                dist[to] = nd
+                (dq.appendleft if w == 0 else dq.append)(to)
+    return dist
+
+
+~~~
+
 ## 11.5. Dijkstra
 
 Use Dijkstra only when all edge weights are non-negative. With a binary heap, the typical complexity is `O((V+E) log V)`.
@@ -2304,32 +4867,244 @@ def dijkstra(s, adj):
 
 Supports negative edge weights and can detect reachable negative cycles. Complexity: `O(VE)`. SPFA may perform well on some inputs but has poor worst-case guarantees.
 
+
+~~~python
+from collections import deque
+
+def bellman_ford(n, edges, source):
+    inf = float("inf")
+    dist = [inf] * n
+    dist[source] = 0
+    for _ in range(n - 1):
+        changed = False
+        for u, v, w in edges:
+            if dist[u] != inf and dist[u] + w < dist[v]:
+                dist[v] = dist[u] + w
+                changed = True
+        if not changed:
+            break
+    for u, v, w in edges:
+        if dist[u] != inf and dist[u] + w < dist[v]:
+            raise ValueError("reachable negative cycle")
+    return dist
+
+
+~~~
+
 ## 11.7. Floyd–Warshall
 
 All-pairs shortest paths in `O(V^3)` time and `O(V^2)` memory. Suitable for small graphs.
+
+
+~~~python
+from collections import deque
+
+def floyd_warshall(dist):
+    d = [row[:] for row in dist]
+    n = len(d)
+    for k in range(n):
+        for i in range(n):
+            if d[i][k] == float("inf"):
+                continue
+            for j in range(n):
+                d[i][j] = min(d[i][j], d[i][k] + d[k][j])
+    return d
+~~~
 
 ## 11.8. Shortest and longest paths in a DAG
 
 Topologically sort the graph and relax edges in topological order. Complexity: `O(V+E)`. Negative edge weights are safe because a DAG has no directed cycles.
 
+
+~~~python
+from collections import deque
+
+def dag_shortest_paths(graph, source):
+    dist = [float("inf")] * len(graph)
+    dist[source] = 0
+    for u in topological_order(graph):
+        if dist[u] != float("inf"):
+            for v, w in graph[u]:
+                dist[v] = min(dist[v], dist[u] + w)
+    return dist
+~~~
+
 ## 11.9. Topological sorting
 
 Use Kahn's algorithm with indegrees or DFS. If fewer than V vertices are output, the directed graph contains a cycle.
+
+
+~~~python
+from collections import deque
+
+def topological_order(graph):
+    n = len(graph)
+    indeg = [0] * n
+    for u in range(n):
+        for v, _ in graph[u]:
+            indeg[v] += 1
+    q = deque(v for v in range(n) if indeg[v] == 0)
+    order = []
+    while q:
+        u = q.popleft()
+        order.append(u)
+        for v, _ in graph[u]:
+            indeg[v] -= 1
+            if indeg[v] == 0:
+                q.append(v)
+    if len(order) != n:
+        raise ValueError("directed cycle")
+    return order
+
+
+~~~
 
 ## 11.10. Strongly Connected Components
 
 - Kosaraju: two DFS passes, `O(V+E)`.
 - Tarjan: one DFS with discovery and low-link values, `O(V+E)`.
 
+
+~~~python
+def kosaraju_scc(graph):
+    n = len(graph)
+    rev = [[] for _ in range(n)]
+    for u in range(n):
+        for v in graph[u]:
+            rev[v].append(u)
+
+    seen = [False] * n
+    order = []
+    for start in range(n):
+        if seen[start]:
+            continue
+        seen[start] = True
+        stack = [(start, 0)]
+        while stack:
+            v, i = stack[-1]
+            if i < len(graph[v]):
+                to = graph[v][i]
+                stack[-1] = (v, i + 1)
+                if not seen[to]:
+                    seen[to] = True
+                    stack.append((to, 0))
+            else:
+                order.append(v)
+                stack.pop()
+
+    comp = [-1] * n
+    cid = 0
+    for start in reversed(order):
+        if comp[start] != -1:
+            continue
+        comp[start] = cid
+        stack = [start]
+        while stack:
+            v = stack.pop()
+            for to in rev[v]:
+                if comp[to] == -1:
+                    comp[to] = cid
+                    stack.append(to)
+        cid += 1
+    return comp, cid
+~~~
+
 ## 11.11. Bridges and articulation points
 
 Use DFS discovery times and low-link values to identify bridges and articulation points in an undirected graph.
+
+
+~~~python
+def bridges_and_articulation_points(n, edges):
+    graph = [[] for _ in range(n)]
+    for eid, (u, v) in enumerate(edges):
+        graph[u].append((v, eid))
+        graph[v].append((u, eid))
+
+    tin = [-1] * n
+    low = [0] * n
+    parent = [-1] * n
+    parent_edge = [-1] * n
+    children = [0] * n
+    articulation = [False] * n
+    bridges = []
+    timer = 0
+
+    for root in range(n):
+        if tin[root] != -1:
+            continue
+        tin[root] = low[root] = timer
+        timer += 1
+        stack = [(root, 0)]
+        while stack:
+            v, i = stack[-1]
+            if i < len(graph[v]):
+                to, eid = graph[v][i]
+                stack[-1] = (v, i + 1)
+                if eid == parent_edge[v]:
+                    continue
+                if tin[to] == -1:
+                    parent[to] = v
+                    parent_edge[to] = eid
+                    children[v] += 1
+                    tin[to] = low[to] = timer
+                    timer += 1
+                    stack.append((to, 0))
+                else:
+                    low[v] = min(low[v], tin[to])
+            else:
+                stack.pop()
+                p = parent[v]
+                if p != -1:
+                    low[p] = min(low[p], low[v])
+                    if low[v] > tin[p]:
+                        bridges.append(parent_edge[v])
+                    if parent[p] != -1 and low[v] >= tin[p]:
+                        articulation[p] = True
+                elif children[v] > 1:
+                    articulation[v] = True
+    return bridges, [v for v in range(n) if articulation[v]]
+~~~
 
 ## 11.12. Minimum Spanning Tree
 
 - Kruskal: sort edges and use DSU, `O(E log E)`.
 - Prim: priority queue, commonly `O(E log V)` with adjacency lists.
 - Choose based on the graph representation and density.
+
+
+~~~python
+class DSU:
+    def __init__(self, n):
+        self.parent = list(range(n))
+        self.size = [1] * n
+
+    def find(self, x):
+        while self.parent[x] != x:
+            self.parent[x] = self.parent[self.parent[x]]
+            x = self.parent[x]
+        return x
+
+    def union(self, a, b):
+        a, b = self.find(a), self.find(b)
+        if a == b:
+            return False
+        if self.size[a] < self.size[b]:
+            a, b = b, a
+        self.parent[b] = a
+        self.size[a] += self.size[b]
+        return True
+
+
+def kruskal(n, edges):
+    dsu = DSU(n)
+    total = used = 0
+    for u, v, w in sorted(edges, key=lambda e: e[2]):
+        if dsu.union(u, v):
+            total += w
+            used += 1
+    return total if used == n - 1 else None
+~~~
 
 ## 11.13. Maximum flow and minimum cut
 
@@ -2338,15 +5113,203 @@ Use DFS discovery times and low-link values to identify bridges and articulation
 - Push–Relabel: strong practical performance on many flow instances.
 - Min-cost max-flow: successive shortest augmenting paths with potentials; negative costs require careful handling.
 
+
+~~~python
+from collections import deque
+import sys
+
+sys.setrecursionlimit(1_000_000)  # DFS in a residual network may be deep.
+
+
+class Dinic:
+    def __init__(self, n):
+        self.n = n
+        self.g = [[] for _ in range(n)]
+
+    def add_edge(self, u, v, cap):
+        fwd = [v, cap, None]
+        rev = [u, 0, fwd]
+        fwd[2] = rev
+        self.g[u].append(fwd)
+        self.g[v].append(rev)
+
+    def max_flow(self, source, sink):
+        flow = 0
+        while True:
+            level = [-1] * self.n
+            level[source] = 0
+            q = deque([source])
+            while q:
+                v = q.popleft()
+                for to, cap, rev in self.g[v]:
+                    if cap > 0 and level[to] < 0:
+                        level[to] = level[v] + 1
+                        q.append(to)
+            if level[sink] < 0:
+                return flow
+            ptr = [0] * self.n
+
+            def dfs(v, pushed):
+                if v == sink:
+                    return pushed
+                while ptr[v] < len(self.g[v]):
+                    edge = self.g[v][ptr[v]]
+                    to, cap, rev = edge
+                    if cap > 0 and level[to] == level[v] + 1:
+                        sent = dfs(to, min(pushed, cap))
+                        if sent:
+                            edge[1] -= sent
+                            rev[1] += sent
+                            return sent
+                    ptr[v] += 1
+                return 0
+
+            while True:
+                sent = dfs(source, 10**30)
+                if not sent:
+                    break
+                flow += sent
+~~~
+
 ## 11.14. Matching
 
 - Bipartite matching: Kuhn's algorithm in O(VE) for moderate instances; Hopcroft–Karp in `O(E√V)`.
 - Hungarian algorithm: assignment problem in O(n³).
 - Flow reductions: useful for capacity-constrained or more complex matching problems.
 
+
+~~~python
+import sys
+from collections import deque
+
+sys.setrecursionlimit(1_000_000)
+
+
+def hopcroft_karp(graph, n_right):
+    n_left = len(graph)
+    pair_left = [-1] * n_left
+    pair_right = [-1] * n_right
+    dist = [0] * n_left
+    inf = 10**30
+
+    shortest = [inf]
+
+    def bfs():
+        q = deque()
+        found = inf
+        for u in range(n_left):
+            if pair_left[u] == -1:
+                dist[u] = 0
+                q.append(u)
+            else:
+                dist[u] = inf
+        while q:
+            u = q.popleft()
+            if dist[u] >= found:
+                continue
+            for v in graph[u]:
+                nxt = pair_right[v]
+                if nxt == -1:
+                    found = dist[u] + 1
+                elif dist[nxt] == inf:
+                    dist[nxt] = dist[u] + 1
+                    q.append(nxt)
+        shortest[0] = found
+        return found != inf
+
+    def dfs(u):
+        for v in graph[u]:
+            nxt = pair_right[v]
+            if ((nxt == -1 and dist[u] + 1 == shortest[0]) or
+                    (nxt != -1 and dist[nxt] == dist[u] + 1 and dfs(nxt))):
+                pair_left[u] = v
+                pair_right[v] = u
+                return True
+        dist[u] = inf
+        return False
+
+    matching = 0
+    while bfs():
+        for u in range(n_left):
+            if pair_left[u] == -1 and dfs(u):
+                matching += 1
+    return matching, pair_left
+~~~
+
 ## 11.15. Eulerian paths and circuits
 
 Hierholzer's algorithm runs in `O(V+E)`. Verify degree conditions and connectivity among vertices with edges.
+
+
+~~~python
+def euler_trail_undirected(n, edges):
+    if not edges:
+        return [0] if n else []
+    graph = [[] for _ in range(n)]
+    degree = [0] * n
+    for eid, (u, v) in enumerate(edges):
+        graph[u].append((v, eid))
+        graph[v].append((u, eid))
+        degree[u] += 1
+        degree[v] += 1
+    odd = [v for v in range(n) if degree[v] % 2]
+    if len(odd) not in (0, 2):
+        return None
+    start = odd[0] if odd else next(v for v in range(n) if degree[v])
+    used = [False] * len(edges)
+    ptr = [0] * n
+    stack, path = [start], []
+    while stack:
+        v = stack[-1]
+        while ptr[v] < len(graph[v]) and used[graph[v][ptr[v]][1]]:
+            ptr[v] += 1
+        if ptr[v] == len(graph[v]):
+            path.append(stack.pop())
+        else:
+            to, eid = graph[v][ptr[v]]
+            ptr[v] += 1
+            if not used[eid]:
+                used[eid] = True
+                stack.append(to)
+    return path[::-1] if len(path) == len(edges) + 1 else None
+~~~
+
+~~~python
+def euler_trail_directed(n, edges):
+    if not edges:
+        return [0] if n else []
+    graph = [[] for _ in range(n)]
+    indeg = [0] * n
+    outdeg = [0] * n
+    for eid, (u, v) in enumerate(edges):
+        graph[u].append((v, eid))
+        outdeg[u] += 1
+        indeg[v] += 1
+
+    starts = [v for v in range(n) if outdeg[v] - indeg[v] == 1]
+    ends = [v for v in range(n) if indeg[v] - outdeg[v] == 1]
+    if not ((len(starts) == len(ends) == 1) or
+            (len(starts) == len(ends) == 0)):
+        return None
+    if any(abs(outdeg[v] - indeg[v]) > 1 for v in range(n)):
+        return None
+
+    start = starts[0] if starts else next(
+        (v for v in range(n) if outdeg[v]), 0
+    )
+    ptr = [0] * n
+    stack, path = [start], []
+    while stack:
+        v = stack[-1]
+        if ptr[v] == len(graph[v]):
+            path.append(stack.pop())
+        else:
+            to, _ = graph[v][ptr[v]]
+            ptr[v] += 1
+            stack.append(to)
+    path.reverse()
+    return path if len(path) == len(edges) + 1 else None
+~~~
 
 ## 11.16. 2-SAT
 
@@ -2356,17 +5319,204 @@ Represent each Boolean variable by two literals, x and ¬x. A clause `(a OR b)` 
 
 # 12. Trees and Tree Queries
 
+
+~~~python
+def solve_2sat(n, clauses):
+    graph = [[] for _ in range(2 * n)]
+
+    def node(lit):
+        return 2 * (abs(lit) - 1) + (lit < 0)
+
+    for a, b in clauses:
+        u, v = node(a), node(b)
+        graph[u ^ 1].append(v)
+        graph[v ^ 1].append(u)
+
+    comp, _ = kosaraju_scc(graph)
+    answer = [False] * n
+    for i in range(n):
+        if comp[2 * i] == comp[2 * i + 1]:
+            return None
+        answer[i] = comp[2 * i] > comp[2 * i + 1]
+    return answer
+~~~
+
 ## 12.1. Tree traversal
 
 Use DFS or BFS to compute parents, depths, and subtree sizes. For large trees in Python, iterative DFS is safer.
+
+
+~~~python
+class TreeLCA:
+    def __init__(self, graph, root=0):
+        n = len(graph)
+        self.depth = [0] * n
+        self.tin = [0] * n
+        self.tout = [0] * n
+        self.order = []
+        parent = [-1] * n
+        parent[root] = root
+        timer = 0
+        stack = [(root, 0)]
+        self.tin[root] = timer
+        self.order.append(root)
+        timer += 1
+
+        while stack:
+            v, i = stack[-1]
+            if i < len(graph[v]):
+                to = graph[v][i]
+                stack[-1] = (v, i + 1)
+                if to == parent[v]:
+                    continue
+                parent[to] = v
+                self.depth[to] = self.depth[v] + 1
+                self.tin[to] = timer
+                self.order.append(to)
+                timer += 1
+                stack.append((to, 0))
+            else:
+                self.tout[v] = timer
+                stack.pop()
+
+        self.log = max(1, n.bit_length())
+        self.up = [parent]
+        for _ in range(1, self.log):
+            prev = self.up[-1]
+            self.up.append([prev[prev[v]] for v in range(n)])
+
+    def lca(self, a, b):
+        if self.depth[a] < self.depth[b]:
+            a, b = b, a
+        diff = self.depth[a] - self.depth[b]
+        for k in range(self.log):
+            if diff >> k & 1:
+                a = self.up[k][a]
+        if a == b:
+            return a
+        for k in range(self.log - 1, -1, -1):
+            if self.up[k][a] != self.up[k][b]:
+                a, b = self.up[k][a], self.up[k][b]
+        return self.up[0][a]
+~~~
 
 ## 12.2. Binary lifting and LCA
 
 Precompute `up[k][v]`, the ancestor of v at distance `2^k`. LCA queries take `O(log n)` after `O(n log n)` preprocessing.
 
+
+~~~python
+class TreeLCA:
+    def __init__(self, graph, root=0):
+        n = len(graph)
+        self.depth = [0] * n
+        self.tin = [0] * n
+        self.tout = [0] * n
+        self.order = []
+        parent = [-1] * n
+        parent[root] = root
+        timer = 0
+        stack = [(root, 0)]
+        self.tin[root] = timer
+        self.order.append(root)
+        timer += 1
+
+        while stack:
+            v, i = stack[-1]
+            if i < len(graph[v]):
+                to = graph[v][i]
+                stack[-1] = (v, i + 1)
+                if to == parent[v]:
+                    continue
+                parent[to] = v
+                self.depth[to] = self.depth[v] + 1
+                self.tin[to] = timer
+                self.order.append(to)
+                timer += 1
+                stack.append((to, 0))
+            else:
+                self.tout[v] = timer
+                stack.pop()
+
+        self.log = max(1, n.bit_length())
+        self.up = [parent]
+        for _ in range(1, self.log):
+            prev = self.up[-1]
+            self.up.append([prev[prev[v]] for v in range(n)])
+
+    def lca(self, a, b):
+        if self.depth[a] < self.depth[b]:
+            a, b = b, a
+        diff = self.depth[a] - self.depth[b]
+        for k in range(self.log):
+            if diff >> k & 1:
+                a = self.up[k][a]
+        if a == b:
+            return a
+        for k in range(self.log - 1, -1, -1):
+            if self.up[k][a] != self.up[k][b]:
+                a, b = self.up[k][a], self.up[k][b]
+        return self.up[0][a]
+~~~
+
 ## 12.3. Euler Tour
 
 Assign `tin[v]` and `tout[v]`. The subtree of v becomes a contiguous interval in DFS order, allowing Fenwick or segment-tree queries.
+
+
+~~~python
+class TreeLCA:
+    def __init__(self, graph, root=0):
+        n = len(graph)
+        self.depth = [0] * n
+        self.tin = [0] * n
+        self.tout = [0] * n
+        self.order = []
+        parent = [-1] * n
+        parent[root] = root
+        timer = 0
+        stack = [(root, 0)]
+        self.tin[root] = timer
+        self.order.append(root)
+        timer += 1
+
+        while stack:
+            v, i = stack[-1]
+            if i < len(graph[v]):
+                to = graph[v][i]
+                stack[-1] = (v, i + 1)
+                if to == parent[v]:
+                    continue
+                parent[to] = v
+                self.depth[to] = self.depth[v] + 1
+                self.tin[to] = timer
+                self.order.append(to)
+                timer += 1
+                stack.append((to, 0))
+            else:
+                self.tout[v] = timer
+                stack.pop()
+
+        self.log = max(1, n.bit_length())
+        self.up = [parent]
+        for _ in range(1, self.log):
+            prev = self.up[-1]
+            self.up.append([prev[prev[v]] for v in range(n)])
+
+    def lca(self, a, b):
+        if self.depth[a] < self.depth[b]:
+            a, b = b, a
+        diff = self.depth[a] - self.depth[b]
+        for k in range(self.log):
+            if diff >> k & 1:
+                a = self.up[k][a]
+        if a == b:
+            return a
+        for k in range(self.log - 1, -1, -1):
+            if self.up[k][a] != self.up[k][b]:
+                a, b = self.up[k][a], self.up[k][b]
+        return self.up[0][a]
+~~~
 
 ## 12.4. Rerooting DP
 
@@ -2374,13 +5524,162 @@ Use two passes:
 1. Compute child-to-parent contributions in postorder.
 2. Propagate parent-to-child information, excluding the child's own contribution and adding information from the rest of the tree.
 
+
+~~~python
+def sum_distances_all_roots(graph, root=0):
+    n = len(graph)
+    parent = [-1] * n
+    depth = [0] * n
+    order = [root]
+    parent[root] = root
+    for v in order:
+        for to in graph[v]:
+            if to != parent[v]:
+                parent[to] = v
+                depth[to] = depth[v] + 1
+                order.append(to)
+
+    size = [1] * n
+    for v in reversed(order[1:]):
+        size[parent[v]] += size[v]
+
+    answer = [0] * n
+    answer[root] = sum(depth)
+    for v in order[1:]:
+        p = parent[v]
+        answer[v] = answer[p] + n - 2 * size[v]
+    return answer
+~~~
+
 ## 12.5. Heavy-Light Decomposition
 
 Split tree paths into O(log n) heavy chains. Combine HLD with a segment tree to support path queries and updates, commonly in `O(log² n)`.
 
+
+~~~python
+class HLDPathSum:
+    def __init__(self, graph, values, root=0):
+        n = len(graph)
+        self.graph = graph
+        self.parent = [-1] * n
+        self.depth = [0] * n
+        self.size = [1] * n
+        self.heavy = [-1] * n
+        self.parent[root] = root
+        order = [root]
+
+        for v in order:
+            for to in graph[v]:
+                if to != self.parent[v]:
+                    self.parent[to] = v
+                    self.depth[to] = self.depth[v] + 1
+                    order.append(to)
+
+        for v in reversed(order[1:]):
+            p = self.parent[v]
+            self.size[p] += self.size[v]
+            if (self.heavy[p] == -1 or
+                    self.size[v] > self.size[self.heavy[p]]):
+                self.heavy[p] = v
+
+        self.head = [0] * n
+        self.pos = [0] * n
+        timer = 0
+        chains = [(root, root)]
+        while chains:
+            start, chain_head = chains.pop()
+            v = start
+            while v != -1:
+                self.head[v] = chain_head
+                self.pos[v] = timer
+                timer += 1
+                for to in graph[v]:
+                    if self.parent[to] == v and to != self.heavy[v]:
+                        chains.append((to, to))
+                v = self.heavy[v]
+
+        self.bit = Fenwick(n)
+        for v, value in enumerate(values):
+            self.bit.add(self.pos[v], value)
+
+    def set_value(self, v, new_value):
+        current = self.bit.range_sum(self.pos[v], self.pos[v] + 1)
+        self.bit.add(self.pos[v], new_value - current)
+
+    def path_sum(self, u, v):
+        result = 0
+        while self.head[u] != self.head[v]:
+            if self.depth[self.head[u]] < self.depth[self.head[v]]:
+                u, v = v, u
+            h = self.head[u]
+            result += self.bit.range_sum(self.pos[h], self.pos[u] + 1)
+            u = self.parent[h]
+        if self.depth[u] > self.depth[v]:
+            u, v = v, u
+        return result + self.bit.range_sum(self.pos[u], self.pos[v] + 1)
+~~~
+
 ## 12.6. Centroid decomposition
 
 Choose a centroid, split the tree into components of at most half the size, and recurse. Applications include distance queries, pair counting, and nearest marked vertex queries.
+
+
+~~~python
+class CentroidNearestMarked:
+    def __init__(self, graph):
+        self.graph = graph
+        n = len(graph)
+        self.removed = [False] * n
+        self.paths = [[] for _ in range(n)]
+        self.best = [float("inf")] * n
+        self._build(0)
+
+    def _build(self, start):
+        # Collect the current component iteratively.
+        parent = {start: -1}
+        order = [start]
+        for v in order:
+            for to in self.graph[v]:
+                if not self.removed[to] and to != parent[v]:
+                    parent[to] = v
+                    order.append(to)
+
+        size = {v: 1 for v in order}
+        for v in reversed(order[1:]):
+            size[parent[v]] += size[v]
+        total = len(order)
+        centroid = start
+        for v in order:
+            largest = total - size[v]
+            for to in self.graph[v]:
+                if not self.removed[to] and parent.get(to) == v:
+                    largest = max(largest, size[to])
+            if largest * 2 <= total:
+                centroid = v
+                break
+
+        # Record distance from every vertex in this component to centroid.
+        stack = [(centroid, -1, 0)]
+        while stack:
+            v, p, d = stack.pop()
+            self.paths[v].append((centroid, d))
+            for to in self.graph[v]:
+                if to != p and not self.removed[to]:
+                    stack.append((to, v, d + 1))
+
+        self.removed[centroid] = True
+        for to in self.graph[centroid]:
+            if not self.removed[to]:
+                self._build(to)
+
+    def mark(self, v):
+        for centroid, distance in self.paths[v]:
+            self.best[centroid] = min(self.best[centroid], distance)
+
+    def nearest(self, v):
+        return min((self.best[c] + d for c, d in self.paths[v]),
+                   default=float("inf"))
+~~~
 
 ## 12.7. Virtual trees
 
@@ -2389,6 +5688,34 @@ Compress a set of important vertices into a smaller tree using DFS order and LCA
 ---
 
 # 13. Computational Geometry
+
+
+~~~python
+def build_virtual_tree(vertices, lca_structure):
+    if not vertices:
+        return [], []
+
+    tin = lca_structure.tin
+    tout = lca_structure.tout
+
+    def is_ancestor(u, v):
+        return tin[u] <= tin[v] and tout[v] <= tout[u]
+
+    nodes = sorted(set(vertices), key=lambda v: tin[v])
+    extra = [lca_structure.lca(nodes[i], nodes[i + 1])
+             for i in range(len(nodes) - 1)]
+    nodes = sorted(set(nodes + extra), key=lambda v: tin[v])
+
+    stack = []
+    edges = []
+    for v in nodes:
+        while stack and not is_ancestor(stack[-1], v):
+            stack.pop()
+        if stack:
+            edges.append((stack[-1], v))
+        stack.append(v)
+    return nodes, edges
+~~~
 
 ## 13.1. Points, distance, and cross product
 
@@ -2407,6 +5734,15 @@ def cross(a, b, c):
 
 The sign of the cross product determines whether a turn is left, right, or collinear. With integer coordinates, keep calculations in integer arithmetic whenever possible.
 
+
+~~~python
+def cross(a, b, c):
+    return ((b[0] - a[0]) * (c[1] - a[1])
+            - (b[1] - a[1]) * (c[0] - a[0]))
+
+
+~~~
+
 ## 13.3. Segment intersection
 
 Handle these cases explicitly:
@@ -2415,25 +5751,178 @@ Handle these cases explicitly:
 - collinear overlap;
 - degenerate segments consisting of a single point.
 
+
+~~~python
+def segments_intersect(a, b, c, d):
+    o1, o2 = cross(a, b, c), cross(a, b, d)
+    o3, o4 = cross(c, d, a), cross(c, d, b)
+    if o1 == 0 and on_segment(a, b, c): return True
+    if o2 == 0 and on_segment(a, b, d): return True
+    if o3 == 0 and on_segment(c, d, a): return True
+    if o4 == 0 and on_segment(c, d, b): return True
+    return o1 * o2 < 0 and o3 * o4 < 0
+
+
+~~~
+
 ## 13.4. Polygon area
 
 Use the shoelace formula in O(n).
+
+
+~~~python
+def polygon_area2(points):
+    total = 0
+    for i, (x1, y1) in enumerate(points):
+        x2, y2 = points[(i + 1) % len(points)]
+        total += x1 * y2 - y1 * x2
+    return total  # signed double area
+~~~
 
 ## 13.5. Convex hull
 
 The monotonic-chain algorithm runs in `O(n log n)`. Decide whether collinear boundary points should be retained or only extreme vertices.
 
+
+~~~python
+def convex_hull(points):
+    pts = sorted(set(points))
+    if len(pts) <= 1:
+        return pts
+
+    def build(seq):
+        hull = []
+        for p in seq:
+            while len(hull) >= 2:
+                a, b = hull[-2], hull[-1]
+                cross_value = ((b[0] - a[0]) * (p[1] - a[1])
+                               - (b[1] - a[1]) * (p[0] - a[0]))
+                if cross_value > 0:
+                    break
+                hull.pop()
+            hull.append(p)
+        return hull
+
+    lower = build(pts)
+    upper = build(reversed(pts))
+    return lower[:-1] + upper[:-1]
+~~~
+
 ## 13.6. Point in polygon
 
 Use ray casting or the winding-number method. Check whether the point lies on the boundary separately.
+
+
+~~~python
+def point_in_polygon(point, polygon):
+    x, y = point
+    inside = False
+    n = len(polygon)
+    for i in range(n):
+        a, b = polygon[i], polygon[(i + 1) % n]
+        if on_segment(a, b, point):
+            return False, True
+        if (a[1] > y) != (b[1] > y):
+            side = cross(a, b, point)
+            if (b[1] > a[1] and side > 0) or (b[1] < a[1] and side < 0):
+                inside = not inside
+    return inside, False
+~~~
 
 ## 13.7. Closest pair of points
 
 Divide and conquer in `O(n log n)`, rather than checking all pairs in `O(n²)` for large inputs.
 
+
+~~~python
+def closest_pair_squared(points):
+    pts = sorted(points)
+    n = len(pts)
+    if n < 2:
+        return None
+    for i in range(1, n):
+        if pts[i] == pts[i - 1]:
+            return 0
+
+    def dist2(a, b):
+        return (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2
+
+    def solve(px):
+        if len(px) <= 3:
+            best = float("inf")
+            for i in range(len(px)):
+                for j in range(i + 1, len(px)):
+                    best = min(best, dist2(px[i], px[j]))
+            return best, sorted(px, key=lambda p: p[1])
+
+        mid = len(px) // 2
+        mid_x = px[mid][0]
+        left_best, left_y = solve(px[:mid])
+        right_best, right_y = solve(px[mid:])
+        best = min(left_best, right_best)
+
+        merged = []
+        i = j = 0
+        while i < len(left_y) and j < len(right_y):
+            if left_y[i][1] <= right_y[j][1]:
+                merged.append(left_y[i])
+                i += 1
+            else:
+                merged.append(right_y[j])
+                j += 1
+        merged.extend(left_y[i:])
+        merged.extend(right_y[j:])
+
+        strip = [p for p in merged if (p[0] - mid_x) ** 2 < best]
+        for i in range(len(strip)):
+            for j in range(i + 1, min(i + 8, len(strip))):
+                if (strip[j][1] - strip[i][1]) ** 2 >= best:
+                    break
+                best = min(best, dist2(strip[i], strip[j]))
+        return best, merged
+
+    return solve(pts)[0]
+~~~
+
 ## 13.8. Rotating calipers
 
 Apply it to convex polygons or convex hulls for diameter, farthest pair, width, and certain tangent problems.
+
+
+~~~python
+def convex_diameter_squared(hull):
+    n = len(hull)
+    if n <= 1:
+        return 0
+    if n == 2:
+        return ((hull[0][0] - hull[1][0]) ** 2
+                + (hull[0][1] - hull[1][1]) ** 2)
+
+    def area2(a, b, c):
+        return ((b[0] - a[0]) * (c[1] - a[1])
+                - (b[1] - a[1]) * (c[0] - a[0]))
+
+    def dist2(a, b):
+        return ((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2)
+
+    j = 1
+    best = 0
+    for i in range(n):
+        ni = (i + 1) % n
+        current_area = abs(area2(hull[i], hull[ni], hull[j]))
+        next_area = abs(area2(hull[i], hull[ni], hull[(j + 1) % n]))
+        while next_area > current_area:
+            j = (j + 1) % n
+            current_area = next_area
+            next_area = abs(area2(hull[i], hull[ni], hull[(j + 1) % n]))
+        best = max(best, dist2(hull[i], hull[j]),
+                   dist2(hull[ni], hull[j]))
+        if next_area == current_area:
+            nxt = (j + 1) % n
+            best = max(best, dist2(hull[i], hull[nxt]),
+                       dist2(hull[ni], hull[nxt]))
+    return best
+~~~
 
 ## 13.9. Sweep-line and advanced geometry
 
@@ -2464,6 +5953,58 @@ Solve independent subproblems and combine their results. Examples include merge 
 
 Sort range queries by blocks of their left endpoints and move the current interval. It commonly takes `O((N+Q)√N)` when add/remove operations are O(1). Use it when simpler online data structures do not fit.
 
+
+~~~python
+from math import isqrt
+
+
+def mo_distinct_count(a, queries):
+    vals = {x: i for i, x in enumerate(sorted(set(a)))}
+    arr = [vals[x] for x in a]
+    n, q = len(a), len(queries)
+    block = max(1, isqrt(max(1, n)))
+    order = sorted(
+        range(q),
+        key=lambda i: (queries[i][0] // block,
+                       queries[i][1] if (queries[i][0] // block) % 2 == 0
+                       else -queries[i][1])
+    )
+    freq = [0] * len(vals)
+    left = right = distinct = 0
+    ans = [0] * q
+
+    def add(i):
+        nonlocal distinct
+        x = arr[i]
+        if freq[x] == 0:
+            distinct += 1
+        freq[x] += 1
+
+    def remove(i):
+        nonlocal distinct
+        x = arr[i]
+        freq[x] -= 1
+        if freq[x] == 0:
+            distinct -= 1
+
+    for qi in order:
+        ql, qr = queries[qi]
+        while left > ql:
+            left -= 1
+            add(left)
+        while right < qr:
+            add(right)
+            right += 1
+        while left < ql:
+            remove(left)
+            left += 1
+        while right > qr:
+            right -= 1
+            remove(right)
+        ans[qi] = distinct
+    return ans
+~~~
+
 ## 14.3. Offline queries
 
 Read all queries, reorder them advantageously, and answer them in one pass. Examples include sweep line, offline DSU, and parallel binary search.
@@ -2472,13 +6013,103 @@ Read all queries, reorder them advantageously, and answer them in one pass. Exam
 
 Run binary search for many queries simultaneously. Group queries by their current midpoint and process each group offline. It is often combined with DSU or rollback-capable data structures.
 
+
+~~~python
+def parallel_binary_search(low, high, evaluate_batch):
+    low, high = low[:], high[:]
+    q = len(low)
+    while True:
+        buckets = {}
+        for i in range(q):
+            if high[i] - low[i] > 1:
+                mid = (low[i] + high[i]) // 2
+                buckets.setdefault(mid, []).append(i)
+        if not buckets:
+            return high
+        for mid in sorted(buckets):
+            result = evaluate_batch(mid, buckets[mid])
+            for i in buckets[mid]:
+                if result[i]:
+                    high[i] = mid
+                else:
+                    low[i] = mid
+~~~
+
 ## 14.5. Rollback DSU
 
 Use a DSU variant that records changes so operations can be undone. It is useful for offline dynamic connectivity and divide-and-conquer over time.
 
+
+~~~python
+class RollbackDSU:
+    def __init__(self, n):
+        self.parent = list(range(n))
+        self.size = [1] * n
+        self.history = []
+
+    def find(self, x):
+        while self.parent[x] != x:
+            x = self.parent[x]
+        return x
+
+    def snapshot(self):
+        return len(self.history)
+
+    def union(self, a, b):
+        a, b = self.find(a), self.find(b)
+        if a == b:
+            self.history.append(None)
+            return False
+        if self.size[a] < self.size[b]:
+            a, b = b, a
+        self.history.append((b, a, self.size[a]))
+        self.parent[b] = a
+        self.size[a] += self.size[b]
+        return True
+
+    def rollback(self, snap):
+        while len(self.history) > snap:
+            change = self.history.pop()
+            if change is not None:
+                b, a, old_size = change
+                self.parent[b] = b
+                self.size[a] = old_size
+~~~
+
 ## 14.6. Randomization
 
 Randomized hashing, treaps, and randomized pivots can improve expected performance. Distinguish expected complexity from worst-case guarantees, especially under adversarial contest tests.
+
+
+~~~python
+import random
+
+
+def quickselect(a, k):
+    if not 0 <= k < len(a):
+        raise IndexError("k is outside the array")
+    a = list(a)
+    left, right = 0, len(a) - 1
+    while left <= right:
+        pivot = a[random.randrange(left, right + 1)]
+        i, j = left, right
+        while i <= j:
+            while a[i] < pivot:
+                i += 1
+            while a[j] > pivot:
+                j -= 1
+            if i <= j:
+                a[i], a[j] = a[j], a[i]
+                i += 1
+                j -= 1
+        if k <= j:
+            right = j
+        elif k >= i:
+            left = i
+        else:
+            return a[k]
+    return a[k]
+~~~
 
 ## 14.7. Game theory
 
@@ -2487,6 +6118,26 @@ Randomized hashing, treaps, and randomized pivots can improve expected performan
 - Grundy numbers for impartial games.
 - DP over game states.
 - Winning and losing positions.
+
+
+~~~python
+def nim_winner(heaps):
+    xor_sum = 0
+    for size in heaps:
+        xor_sum ^= size
+    return "First" if xor_sum else "Second"
+
+
+def grundy_numbers(max_n, moves):
+    grundy = [0] * (max_n + 1)
+    for n in range(1, max_n + 1):
+        reachable = {grundy[n - move] for move in moves if move <= n}
+        mex = 0
+        while mex in reachable:
+            mex += 1
+        grundy[n] = mex
+    return grundy
+~~~
 
 ## 14.8. Advanced structures
 
