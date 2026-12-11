@@ -22,6 +22,7 @@ J4_Competitve brings together concepts, algorithms, data structures, and Python 
 - [8. Ngôn ngữ và nền tảng | Language and Platforms](#8-ngôn-ngữ-và-nền-tảng--language-and-platforms)
 - [9. Đóng góp và cập nhật | Contributions and Updates](#9-đóng-góp-và-cập-nhật--contributions-and-updates)
 - [10. Python OOP](#10-python-oop)
+- [11. Python implementation cookbook](#11-python-implementation-cookbook)
 
 ---
 
@@ -260,10 +261,6 @@ A bilingual reference covering foundations, algorithms, data structures, Python 
 
 ---
 
-<p align="center">
-  <sub>J4_Competitve · Learning by understanding, implementing, and practicing.</sub>
-</p>
-
 
 ---
 
@@ -283,3 +280,10 @@ The repository also includes a dedicated Python OOP guide, with runnable example
 Các thuật toán trong bách khoa có phần giải thích nhưng cần một implementation độc lập được gom thêm trong **[Competitive Programming — Python Code Cookbook](docs/competitive-programming-code-cookbook.md)**. Cookbook bao gồm number theory, string algorithms, DP, data structures, graph algorithms, tree algorithms, computational geometry và offline techniques, kèm giả định đầu vào và độ phức tạp.
 
 The companion **[Python Code Cookbook](docs/competitive-programming-code-cookbook.md)** supplies reusable implementations for explanation-first algorithm topics, with preconditions and complexity notes.
+
+---
+
+<p align="center">
+  <sub>J4_Competitve · Learning by understanding, implementing, and practicing.</sub>
+</p>
+
