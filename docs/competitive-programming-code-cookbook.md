@@ -155,7 +155,13 @@ Returns the longest palindromic substring length in O(n).
 
 ~~~python
 def longest_palindrome_length(s):
-    t = "^#" + "#".join(s) + "#$"
+    # Unique object sentinels avoid collisions with input characters.
+    left_sentinel, separator, right_sentinel = object(), object(), object()
+    t = [left_sentinel, separator]
+    for ch in s:
+        t.extend((ch, separator))
+    t.append(right_sentinel)
+
     p = [0] * len(t)
     center = right = best = 0
     for i in range(1, len(t) - 1):
@@ -237,6 +243,8 @@ def max_overlapping_intervals(intervals):
     for start, end in intervals:
         if start > end:
             raise ValueError("start must not exceed end")
+        if start == end:
+            continue  # Empty half-open interval.
         events.append((start, 1))
         events.append((end, -1))
     events.sort()
@@ -1335,11 +1343,9 @@ def point_in_polygon(point, polygon):
         a, b = polygon[i], polygon[(i + 1) % n]
         if on_segment(a, b, point):
             return False, True
-        x1, y1 = a
-        x2, y2 = b
-        if (y1 > y) != (y2 > y):
-            crossing_x = x1 + (y - y1) * (x2 - x1) / (y2 - y1)
-            if crossing_x > x:
+        if (a[1] > y) != (b[1] > y):
+            side = cross(a, b, point)
+            if (b[1] > a[1] and side > 0) or (b[1] < a[1] and side < 0):
                 inside = not inside
     return inside, False
 ~~~
