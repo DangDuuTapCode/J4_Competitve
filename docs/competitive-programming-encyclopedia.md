@@ -8,6 +8,8 @@
 > **Nguyên tắc quan trọng:** không tồn tại một thuật toán “tối ưu nhất” cho mọi bài. Thuật toán tốt nhất phụ thuộc ràng buộc, cấu trúc dữ liệu, loại truy vấn, tính chất dữ liệu và giới hạn thời gian/bộ nhớ. Tài liệu ghi rõ khi nào nên dùng từng phương pháp.
 >
 > **Quy ước lịch sử:** các bài CSES và chủ đề được xác nhận từng trao đổi được gom riêng. Các bài ví dụ mới được đánh dấu là bài luyện tập biên soạn thêm. Không suy diễn rằng mọi template trong sách đều từng được học.
+>
+> **Bộ code bổ sung:** các chủ đề giải thích nhưng chưa có implementation độc lập được nối với [Python Code Cookbook](competitive-programming-code-cookbook.md), gồm tiền xử lý số học, chuỗi, DP, cấu trúc dữ liệu, đồ thị, cây, hình học và truy vấn offline.
 
 ---
 
@@ -1419,6 +1421,8 @@ Cho ma trận và truy vấn tổng hình chữ nhật, chỉ số 1-based.
 > This reference is designed as a long-term contest handbook. It covers fundamental techniques and advanced algorithms, with applicability conditions, complexity, implementation patterns, pitfalls, and ICPC-style exercises.
 >
 > **Important:** There is no universally optimal algorithm. The best choice depends on constraints, input structure, query types, memory limits, and time limits. Each technique should be selected only when its assumptions are satisfied.
+>
+> **Implementation companion:** topics that need a standalone implementation are linked to the [Python Code Cookbook](competitive-programming-code-cookbook.md), covering number theory, strings, dynamic programming, data structures, graphs, trees, geometry, and offline queries.
 >
 > **History policy:** confirmed previously discussed problems are listed separately from newly authored exercises. The handbook does not claim that every included algorithm was part of the user's earlier study history.
 

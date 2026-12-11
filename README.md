@@ -22,6 +22,7 @@ J4_Competitve brings together concepts, algorithms, data structures, and Python 
 - [8. Ngôn ngữ và nền tảng | Language and Platforms](#8-ngôn-ngữ-và-nền-tảng--language-and-platforms)
 - [9. Đóng góp và cập nhật | Contributions and Updates](#9-đóng-góp-và-cập-nhật--contributions-and-updates)
 - [10. Python OOP](#10-python-oop)
+- [11. Python implementation cookbook](#11-python-implementation-cookbook)
 
 ---
 
@@ -162,7 +163,9 @@ J4_Competitve/
 ├── Segment_tree.py
 └── docs/
     ├── competitive-programming-encyclopedia.md
-    └── python-oop.md
+    ├── competitive-programming-code-cookbook.md
+    ├── python-oop.md
+    └── python-oop.en.md
 ```
 
 | Tệp | Mô tả tiếng Việt | English description |
@@ -170,8 +173,10 @@ J4_Competitve/
 | `README.md` | Trang giới thiệu và hướng dẫn bắt đầu. | Project overview and getting-started guide. |
 | `DFS.py` | Ví dụ duyệt cây bằng DFS lặp, đồng thời tính độ sâu lớn nhất, số lá và bậc lớn nhất. | An iterative tree DFS example that calculates maximum depth, leaf count, and maximum degree. |
 | `Segment_tree.py` | Ví dụ Segment Tree hỗ trợ cộng trên đoạn và truy vấn tổng đoạn bằng Lazy Propagation. | A Segment Tree example supporting range addition and range-sum queries with lazy propagation. |
-| `docs/competitive-programming-encyclopedia.md` | Tài liệu thuật toán song ngữ Việt–Anh. | Vietnamese–English algorithm reference. |
-| `docs/python-oop.md` | Giáo trình Python OOP từ cơ bản đến nâng cao, có code mẫu và bài tập từ University of Helsinki. | Python OOP guide from fundamentals to advanced topics, with code examples and University of Helsinki exercises. |
+| `docs/competitive-programming-encyclopedia.md` | Bách khoa thuật toán song ngữ Việt–Anh. | Vietnamese–English competitive-programming encyclopedia. |
+| `docs/competitive-programming-code-cookbook.md` | Bộ implementation Python bổ sung cho các mục thuật toán thiếu code; nêu rõ giả định và độ phức tạp. | Companion Python implementations for explanation-first topics, with assumptions and complexity notes. |
+| `docs/python-oop.md` | Giáo trình Python OOP bằng tiếng Việt, từ cơ bản đến nâng cao. | Vietnamese Python OOP guide, from fundamentals to advanced topics. |
+| `docs/python-oop.en.md` | Bản tiếng Anh tương ứng, dùng thuật ngữ lập trình hướng đối tượng chuẩn. | Matching English edition using standard object-oriented programming terminology. |
 
 ---
 
@@ -256,10 +261,6 @@ A bilingual reference covering foundations, algorithms, data structures, Python 
 
 ---
 
-<p align="center">
-  <sub>J4_Competitve · Learning by understanding, implementing, and practicing.</sub>
-</p>
-
 
 ---
 
@@ -267,8 +268,22 @@ A bilingual reference covering foundations, algorithms, data structures, Python 
 
 Repository có thêm một chương riêng về lập trình hướng đối tượng bằng Python:
 
-**[Python OOP — Lập trình hướng đối tượng](docs/python-oop.md)**
+**[Python OOP — Lập trình hướng đối tượng (Tiếng Việt)](docs/python-oop.md)** · **[English edition](docs/python-oop.en.md)**
 
 Nội dung gồm class/object, attributes và methods, encapsulation, inheritance, polymorphism, abstraction, composition, magic methods, dataclasses, MRO, Protocol, Generic, descriptor, metaclass và nguyên tắc SOLID. Mỗi nhóm khái niệm có ví dụ Python; phần luyện tập dẫn đến bài tập gốc của University of Helsinki MOOC.
 
 The repository also includes a dedicated Python OOP guide, with runnable examples and links to original exercises from the University of Helsinki MOOC.
+
+
+## 11. Python implementation cookbook
+
+Các thuật toán trong bách khoa có phần giải thích nhưng cần một implementation độc lập được gom thêm trong **[Competitive Programming — Python Code Cookbook](docs/competitive-programming-code-cookbook.md)**. Cookbook bao gồm number theory, string algorithms, DP, data structures, graph algorithms, tree algorithms, computational geometry và offline techniques, kèm giả định đầu vào và độ phức tạp.
+
+The companion **[Python Code Cookbook](docs/competitive-programming-code-cookbook.md)** supplies reusable implementations for explanation-first algorithm topics, with preconditions and complexity notes.
+
+---
+
+<p align="center">
+  <sub>J4_Competitve · Learning by understanding, implementing, and practicing.</sub>
+</p>
+
