@@ -3,6 +3,8 @@
 > Tài liệu bổ sung cho J4_Competitve. Mục tiêu: hiểu mô hình đối tượng, viết class có trách nhiệm rõ ràng, tái sử dụng code và biết khi nào OOP hữu ích trong bài toán thực tế.
 >
 > **Phiên bản:** Python 3.10+.
+>
+> **English edition:** [Python Object-Oriented Programming](python-oop.en.md) — bản dịch đầy đủ với thuật ngữ OOP tiếng Anh.
 
 ## Mục lục
 
