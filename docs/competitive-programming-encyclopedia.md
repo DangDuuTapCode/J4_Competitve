@@ -2916,6 +2916,8 @@ def line_circle_intersections(p, q, center, radius):
 - Không dùng epsilon tùy tiện trong sort comparator vì có thể phá tính nhất quán.
 - Tách predicate hình học (đúng/sai) khỏi phép tính diện tích/khoảng cách.
 
+**Dùng để giải quyết:** bài toán hình học có kết quả không nguyên, như giao điểm đường tròn, khoảng cách, góc và kiểm tra tiếp xúc; mục tiêu là tránh kết luận sai do sai số dấu phẩy động.
+
 ---
 
 
@@ -6571,6 +6573,8 @@ def line_circle_intersections(p, q, center, radius):
 - Do not use an arbitrary epsilon in a sorting comparator if it can violate comparator consistency.
 - Separate geometric predicates from numerical measurements such as area and distance.
 
+**Use case:** computational-geometry problems with non-integer results, such as circle intersections, distances, angles, and tangency tests; the goal is to avoid incorrect decisions caused by floating-point error.
+
 ---
 
 
@@ -6593,6 +6597,8 @@ def sign_with_tolerance(value, eps=1e-12):
 ## 14.1. Divide and Conquer
 
 Solve independent subproblems and combine their results. Examples include merge sort, closest pair of points, and divide-and-conquer DP optimization.
+
+**Use case:** problems that can be split into smaller subproblems and combined, such as sorting, inversion counting, closest-pair geometry, and certain DP optimizations.
 
 
 ~~~python
@@ -6674,6 +6680,8 @@ def mo_distinct_count(a, queries):
 ## 14.3. Offline queries
 
 Read all queries, reorder them advantageously, and answer them in one pass. Examples include sweep line, offline DSU, and parallel binary search.
+
+**Use case:** batches of known-in-advance queries that can be reordered by coordinate, time, or candidate answer, avoiding independent online processing of every query.
 
 
 ~~~python
