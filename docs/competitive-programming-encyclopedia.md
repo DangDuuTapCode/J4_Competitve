@@ -1100,15 +1100,15 @@ def count_no_consecutive_ones(x):
 
 ## 8.11. DP tối ưu hóa
 
-| Kỹ thuật | Điều kiện/cấu trúc thường gặp |
-|---|---|
-| Divide and Conquer DP optimization | tính đơn điệu của vị trí tối ưu |
-| Knuth optimization | điều kiện quadrangle inequality/monotonicity cụ thể |
-| Convex Hull Trick | chuyển trạng thái là min/max các đường thẳng |
-| Li Chao Tree | truy vấn min/max đường thẳng trên miền x |
-| Monotone queue optimization | cửa sổ ứng viên trượt |
-| SMAWK | tìm cực trị hàng trong ma trận totally monotone |
-| Bitset DP | miền trạng thái nhỏ theo bit, thao tác song song theo word |
+| Kỹ thuật | Điều kiện/cấu trúc thường gặp | Dùng để giải quyết bài toán gì? |
+|---|---|---|
+| Divide and Conquer DP optimization | Vị trí tối ưu của các trạng thái tăng đơn điệu theo chỉ số; thường có dạng chuyển (dp[i][j] = \min_{k < j}(dp[i-1][k] + C(k,j))). | DP chia thành nhiều nhóm/đoạn liên tiếp, cần chia dãy thành (K) đoạn để tối thiểu hóa tổng chi phí, khi điểm chia tối ưu có tính đơn điệu. |
+| Knuth optimization | DP đoạn với (opt[l][r-1] \le opt[l][r] \le opt[l+1][r]), thường đi cùng tính chất quadrangle inequality. | Bài toán gộp/ghép các đoạn hoặc hợp nhất các vật thể theo thứ tự, ví dụ optimal merge pattern và bài toán tối ưu hóa chi phí đặt ngoặc/ghép đoạn khi thỏa điều kiện Knuth. |
+| Convex Hull Trick | Chuyển trạng thái viết được thành truy vấn cực trị của các hàm tuyến tính (m x + b). | DP có dạng (dp[i] = \min_j(m_j x_i + b_j)) hoặc max tương ứng, như tính chi phí tối ưu khi mỗi trạng thái trước tạo một đường thẳng và trạng thái sau truy vấn tại (x_i). |
+| Li Chao Tree | Cần thêm đường thẳng và truy vấn min/max tại (x); không bắt buộc thứ tự hệ số góc hoặc thứ tự điểm truy vấn. | Các bài toán DP đường thẳng như CHT nhưng các đường được thêm theo thứ tự bất kỳ, truy vấn (x) tùy ý trên miền đã biết; phù hợp khi không dùng được hull đơn điệu. |
+| Monotone queue optimization | Các ứng viên có thể loại bỏ vĩnh viễn nhờ tính đơn điệu; thường là min/max trên cửa sổ chỉ số trượt. | DP có chuyển trạng thái (dp[i] = a[i] + \min_{j \in [i-W,i)} dp[j]), hoặc biến thể max, khi mỗi ứng viên chỉ vào/ra cửa sổ một lần. |
+| SMAWK | Ma trận chi phí totally monotone; cần tìm cực tiểu/cực đại của mọi hàng (hoặc mọi cột). | Tìm điểm chia tối ưu cho nhiều trạng thái DP khi chi phí tạo thành ma trận totally monotone, giúp tìm các cực trị hàng nhanh hơn duyệt toàn bộ ma trận. |
+| Bitset DP | Trạng thái là tập con/khả năng đạt tổng có thể mã hóa bằng các bit; phép dịch và OR xử lý nhiều trạng thái song song. | Subset sum, knapsack kiểu boolean, đếm/tìm tổng có thể đạt, reachability trên tập nhỏ hoặc DP tập hợp khi miền giá trị đủ nhỏ để biểu diễn bằng bitset. |
 
 Không áp dụng tối ưu DP chỉ vì công thức trông giống. Phải xác minh điều kiện toán học.
 
@@ -4310,15 +4310,15 @@ def count_no_consecutive_ones(x):
 
 ## 8.11. DP optimizations
 
-| Technique | Typical required structure |
-|---|---|
-| Divide-and-Conquer DP optimization | monotonicity of optimal split positions |
-| Knuth optimization | specific quadrangle inequality and monotonicity conditions |
-| Convex Hull Trick | transitions involving min/max of lines |
-| Li Chao Tree | minimum/maximum line queries over an x-domain |
-| Monotone queue optimization | sliding candidate window |
-| SMAWK | row extrema in a totally monotone matrix |
-| Bitset DP | compact bit-addressable state space |
+| Technique | Typical required structure | What problems does it solve? |
+|---|---|---|
+| Divide-and-Conquer DP optimization | Optimal split positions are monotone; a common recurrence is (dp[i][j] = \min_{k < j}(dp[i-1][k] + C(k,j))). | Partitioning an array into (K) contiguous groups or segments to minimize total cost, when the optimal split point moves monotonically as the endpoint changes. |
+| Knuth optimization | Interval DP satisfying (opt[l][r-1] \le opt[l][r] \le opt[l+1][r]), usually supported by a quadrangle inequality. | Ordered merging or combining problems, such as optimal merging of adjacent intervals or parenthesization-cost problems, when the Knuth conditions hold. |
+| Convex Hull Trick | The transition can be expressed as a minimum/maximum query over linear functions (mx+b). | DP of the form (dp[i] = \min_j(m_jx_i+b_j)), or its maximum variant, where each previous state contributes a line and each new state queries the best line at (x_i). |
+| Li Chao Tree | Dynamic insertion of lines and min/max queries at (x); slopes and query coordinates need not arrive in sorted order. | Line-based DP like Convex Hull Trick when lines are inserted in arbitrary order and queries arrive at arbitrary coordinates in a known domain. |
+| Monotone queue optimization | Candidates can be permanently discarded by monotonicity; typically a sliding-window minimum or maximum. | DP such as (dp[i] = a[i] + \min_{j \in [i-W,i)} dp[j]), and maximum variants, where each candidate enters and leaves the window once. |
+| SMAWK | A totally monotone matrix where the minimum or maximum of every row (or column) is required. | Finding optimal split points for many DP states when the transition-cost matrix is totally monotone, without scanning every matrix entry. |
+| Bitset DP | Reachable states or subsets can be represented as bits; shifts and bitwise OR process many states in parallel. | Subset sum, boolean knapsack, reachable-sum queries, small-universe reachability, and set-based DP when the state domain is compact enough for a bitset. |
 
 Do not apply an optimization merely because the recurrence looks familiar. Verify its mathematical assumptions.
 
